@@ -39,7 +39,7 @@ Features:
 
 Files: everything named `tickets` / `ticket-*` under `packages/*/src`, plus `db/src/seed/demo-data.ts`.
 
-### WP-3 · Knowledge base 🔨
+### WP-3 · Knowledge base ✅
 
 _Owner area: the `knowledge` module._
 

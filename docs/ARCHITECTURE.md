@@ -237,10 +237,26 @@ Current tables:
 - `sessions`
 - `tickets` (with `first_response_at` and `resolved_at`)
 - `ticket_messages` (public replies and internal notes)
+- `knowledge_articles`
+
+`knowledge_articles` holds the knowledge base. Its `search_vector` is a stored generated column:
+weights title `A`, tags `B` and body `C`, indexed with GIN. Tags go through the immutable wrapper
+`knowledge_tags_text()`, because PostgreSQL rejects `array_to_string` in generated columns.
+
+| Column                     | Type                  | Notes                                         |
+| -------------------------- | --------------------- | --------------------------------------------- |
+| `id`                       | `uuid`                | Primary key.                                  |
+| `organization_id`          | `uuid`                | Tenant key. Every query filters by it.        |
+| `title`, `body`            | `text`                | Markdown body, up to 50,000 characters.       |
+| `status`                   | `text`                | `draft` or `published`.                       |
+| `tags`                     | `text[]`              | Lowercase slugs, at most 10.                  |
+| `author_id`                | `uuid`                | References `users`.                           |
+| `created_at`, `updated_at` | `timestamptz`         | Newest-first listing uses `(created_at, id)`. |
+| `published_at`             | `timestamptz`, null   | Set while the article is published.           |
+| `search_vector`            | `tsvector`, generated | Read-only. Maintained by PostgreSQL.          |
 
 The [roadmap](ROADMAP.md) adds these tables:
 
-- `knowledge_articles` (with a generated `tsvector` column)
 - `sla_policies`
 - `ai_suggestions`
 - `ai_usage`
