@@ -98,16 +98,19 @@ _Owner area: `apps/web/src/shared/ui/`, `app/AppShell.tsx`, `styles.css`, `featu
 - **Admin endpoint.** `GET /api/sla/policies` is readable by staff. `PUT /api/sla/policies` replaces the whole table and requires `sla:manage` (owner and admin).
 - **Web.** `SlaBadge` in the ticket list, `SlaTimers` for a ticket side panel, a toast on `sla.breached`, and the owner and admin page at `/settings/sla`.
 
-### WP-4 · AI assistance ⏳
+### WP-4 · AI assistance ✅
 
-- **Ports** in `application/src/ai/`:
-  - `TicketTriager`: category, suggested priority, sentiment, one-line summary.
-  - `ReplyDrafter`: a draft grounded in knowledge-base search hits, with citations.
-- **Adapters.** Claude adapters in `@beacon/ai`, using structured outputs validated with zod (see the claude-api docs), plus deterministic demo adapters.
-- **Approval.** `ai_suggestions` with status `pending | accepted | rejected`. Accepting applies the change through the normal use case ([ADR 0006](adr/0006-ai-suggestions-require-approval.md)).
-- **Usage log.** `ai_usage` records model, tokens, latency and an estimated cost for every call.
-- **Keys.** The server reads `ANTHROPIC_API_KEY`. In the browser runtime, the visitor may paste their own key, which is kept in Service Worker memory only and never persisted.
-- **Triggers.** Triage runs as a background job on `ticket.created`. Drafting runs on demand.
+_Owner area: the `ai` module, `packages/ai`, `apps/web/src/features/ai/`._
+
+- **Ports and adapters.** `TicketTriager` and `ReplyDrafter` ports, with an `AiProvider` that the runtime can switch at runtime. `ClaudeTicketTriager` and `ClaudeReplyDrafter` use structured outputs (zod) with the server-side refusal fallback. Deterministic `DemoTicketTriager` and `DemoReplyDrafter` work without a key and are labelled `demo`.
+- **Grounding.** Drafts search published articles only. Citations must name an article the model was given, and the stored title is used.
+- **Approval.** `ai_suggestions` (`pending`, `accepted`, `rejected`, `failed`). Accepting triage sets the priority and accepting a reply posts it as a public message, both through the normal use cases. Each suggestion is decided once.
+- **Usage log.** `ai_usage` records kind, provider, model, tokens, latency and estimated cost for every call that returns a response. Owners and admins see totals.
+- **Keys.** The server reads `ANTHROPIC_API_KEY`. In the demo, a visitor may paste their own key. It is sent to the service worker and kept in memory only.
+- **Triggers.** `startAutoTriage` runs triage after each `ticket.created`, in the background.
+- **Endpoints.** `/api/ai/tickets/{id}/triage` and `/draft` (POST), `/api/ai/tickets/{id}/suggestions` (GET), `/api/ai/suggestions/{id}/accept` and `/reject` (POST), `/api/ai/usage` (GET), `/api/ai/status` (GET).
+- **Web.** `AiSuggestionsPanel` (triage and reply cards with accept, edit-then-accept and reject), `AiKeyDialog`, and an admin usage card, on an `/ai` workbench page. The ticket page is WP-8's to place the panel on.
+- **Decisions.** [ADR 0006](adr/0006-ai-suggestions-require-approval.md) and [ADR 0008](adr/0008-ai-provider-and-failures.md).
 
 ### WP-8 · Agent workspace UI ⏳
 

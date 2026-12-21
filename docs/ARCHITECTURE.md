@@ -151,8 +151,8 @@ Service Worker specifics, handled in `runtime-browser` and `apps/web/build/servi
 
 ### Errors
 
-- Domain and application code throw `AppError(kind, code, message, details)`. The kinds are `validation`, `unauthenticated`, `forbidden`, `not_found` and `conflict`.
-- `api/src/middleware/error-handler.ts` maps each kind to a status: 422, 401, 403, 404 and 409.
+- Domain and application code throw `AppError(kind, code, message, details)`. The kinds are `validation`, `unauthenticated`, `forbidden`, `not_found`, `conflict` and `unavailable` (an upstream dependency is down or refusing; retry later).
+- `api/src/middleware/error-handler.ts` maps each kind to a status: 422, 401, 403, 404, 409 and 503.
 - Error bodies are [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) problem details (`application/problem+json`).
 - `code` is stable and machine-readable (`ticket.invalid_subject`). The UI may switch on it.
 - Request validation failures are `422 request.invalid` with an `issues` list.
@@ -220,12 +220,15 @@ indexes. Use `toPage`, `encodeCursor` and `decodeCursor` from `application/src/s
 
 ### AI
 
-AI features are adapters behind ports declared by the application layer. They follow these rules:
+AI features are adapters behind ports declared by the application layer (`application/src/ai/`).
+`@beacon/ai` holds the Claude adapters and the deterministic demo adapters. They follow these rules:
 
-- **Human approval.** AI output is a suggestion that a human approves ([ADR 0006](adr/0006-ai-suggestions-require-approval.md)).
-- **Structured outputs.** Responses are validated with zod.
-- **Usage logging.** Every call logs its usage.
-- **Demo adapter.** A deterministic adapter makes the demo work without a key.
+- **Human approval.** AI output is a suggestion that a human approves ([ADR 0006](adr/0006-ai-suggestions-require-approval.md)). Accepting runs the normal tickets use case, so permissions, events and SLA timestamps still apply.
+- **Structured outputs.** Responses are parsed with zod through the SDK's `messages.parse`. Refusals, truncation and invalid output are classified and recorded ([ADR 0008](adr/0008-ai-provider-and-failures.md)).
+- **Usage logging.** Every call that returns a response writes an `ai_usage` row with tokens, latency and an estimated cost.
+- **Provider.** `AiProvider` is asked for the active adapter on every call, so the runtime can switch between demo and Claude. The model name lives in one constant (`packages/ai/src/models.ts`).
+- **Demo adapter.** A deterministic adapter makes the demo work without a key. Its output is labelled `provider: demo`.
+- **Triggers.** `startAutoTriage` runs triage after each `ticket.created`, in the background. A failure is logged and never reaches the request that created the ticket.
 
 ## Data model
 
@@ -260,11 +263,21 @@ SLA tables (WP-2):
 - `sla_policies`: primary key `(organization_id, priority)`. Holds `first_response_minutes`, `resolution_minutes` and `updated_at`.
 - `sla_notifications`: primary key `(ticket_id, target, level)`. Records each `sla.at_risk` or `sla.breached` the scan has emitted, so restarts and overlapping runs cannot repeat one.
 
-The [roadmap](ROADMAP.md) adds these tables:
+`ai_suggestions` and `ai_usage` hold the AI assistance data (see [AI](#ai)). The [roadmap](ROADMAP.md) adds these tables:
 
-- `ai_suggestions`
-- `ai_usage`
 - `audit_events`
+
+| Table `ai_suggestions`                   | Type                  | Notes                                                           |
+| ---------------------------------------- | --------------------- | --------------------------------------------------------------- |
+| `id`, `organization_id`, `ticket_id`     | `uuid`                | Tenant key and ticket. Every query filters by organization.     |
+| `kind`                                   | `text`                | `triage` or `reply`.                                            |
+| `status`                                 | `text`                | `pending`, `accepted`, `rejected` or `failed`.                  |
+| `payload`                                | `jsonb`               | Triage fields, reply body and citations, or `{error, message}`. |
+| `provider`                               | `text`                | `claude` or `demo`.                                             |
+| `created_at`, `decided_at`, `decided_by` | `timestamptz`, `uuid` | Audit trail of the decision.                                    |
+
+`ai_usage` has one row per model call: `kind`, `provider`, `model`, `input_tokens`,
+`output_tokens`, `latency_ms`, `estimated_cost_usd` (numeric 12,6) and `created_at`.
 
 The rest of the conventions:
 

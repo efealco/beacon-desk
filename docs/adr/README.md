@@ -12,3 +12,4 @@ Add one when a choice is hard to reverse or surprising to a newcomer. Number the
 | [0005](0005-postgres-full-text-search.md)       | Knowledge-base retrieval with PostgreSQL full-text search    |
 | [0006](0006-ai-suggestions-require-approval.md) | AI output is a suggestion a human approves                   |
 | [0007](0007-sla-scan-and-notifications.md)      | SLA scan with a notification ledger, and the job queue port  |
+| [0008](0008-ai-provider-and-failures.md)        | AI provider selection, key handling and failure kinds        |
