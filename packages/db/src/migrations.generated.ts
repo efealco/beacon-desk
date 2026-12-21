@@ -63,5 +63,18 @@ export const migrations: readonly Migration[] = [
       "ALTER TABLE \"sla_policies\" ADD CONSTRAINT \"sla_policies_organization_id_organizations_id_fk\" FOREIGN KEY (\"organization_id\") REFERENCES \"public\".\"organizations\"(\"id\") ON DELETE cascade ON UPDATE no action;",
       "CREATE INDEX \"sla_notifications_org_idx\" ON \"sla_notifications\" USING btree (\"organization_id\");"
     ]
+  },
+  {
+    "tag": "0005_wakeful_tusk",
+    "statements": [
+      "CREATE TABLE \"ai_suggestions\" (\n\t\"id\" uuid PRIMARY KEY NOT NULL,\n\t\"organization_id\" uuid NOT NULL,\n\t\"ticket_id\" uuid NOT NULL,\n\t\"kind\" text NOT NULL,\n\t\"status\" text NOT NULL,\n\t\"payload\" jsonb NOT NULL,\n\t\"provider\" text NOT NULL,\n\t\"created_at\" timestamp with time zone NOT NULL,\n\t\"decided_at\" timestamp with time zone,\n\t\"decided_by\" uuid\n);",
+      "CREATE TABLE \"ai_usage\" (\n\t\"id\" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,\n\t\"organization_id\" uuid NOT NULL,\n\t\"kind\" text NOT NULL,\n\t\"provider\" text NOT NULL,\n\t\"model\" text NOT NULL,\n\t\"input_tokens\" integer NOT NULL,\n\t\"output_tokens\" integer NOT NULL,\n\t\"latency_ms\" integer NOT NULL,\n\t\"estimated_cost_usd\" numeric(12, 6) NOT NULL,\n\t\"created_at\" timestamp with time zone NOT NULL\n);",
+      "ALTER TABLE \"ai_suggestions\" ADD CONSTRAINT \"ai_suggestions_organization_id_organizations_id_fk\" FOREIGN KEY (\"organization_id\") REFERENCES \"public\".\"organizations\"(\"id\") ON DELETE cascade ON UPDATE no action;",
+      "ALTER TABLE \"ai_suggestions\" ADD CONSTRAINT \"ai_suggestions_ticket_id_tickets_id_fk\" FOREIGN KEY (\"ticket_id\") REFERENCES \"public\".\"tickets\"(\"id\") ON DELETE cascade ON UPDATE no action;",
+      "ALTER TABLE \"ai_suggestions\" ADD CONSTRAINT \"ai_suggestions_decided_by_users_id_fk\" FOREIGN KEY (\"decided_by\") REFERENCES \"public\".\"users\"(\"id\") ON DELETE no action ON UPDATE no action;",
+      "ALTER TABLE \"ai_usage\" ADD CONSTRAINT \"ai_usage_organization_id_organizations_id_fk\" FOREIGN KEY (\"organization_id\") REFERENCES \"public\".\"organizations\"(\"id\") ON DELETE cascade ON UPDATE no action;",
+      "CREATE INDEX \"ai_suggestions_ticket_idx\" ON \"ai_suggestions\" USING btree (\"organization_id\",\"ticket_id\",\"created_at\" DESC NULLS LAST,\"id\" DESC NULLS LAST);",
+      "CREATE INDEX \"ai_usage_org_created_idx\" ON \"ai_usage\" USING btree (\"organization_id\",\"created_at\" DESC NULLS LAST);"
+    ]
   }
 ]
