@@ -3,10 +3,10 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { Button, Card, PageHeader, TextAreaField, TextField, useToast } from '../../shared/ui'
 import { useArticles } from '../knowledge/api'
 import { SnippetText } from '../knowledge/SnippetText'
+import { buildSuggestionQuery } from '../knowledge/suggest-query'
 import { useCreateTicket } from './api'
 
 const SUGGEST_DEBOUNCE_MS = 400
-const MIN_SUBJECT_LENGTH = 3
 
 /** Requesters describe their problem; matching published articles are suggested before they submit. */
 export function NewRequestPage() {
@@ -20,7 +20,7 @@ export function NewRequestPage() {
   useEffect(() => {
     const trimmed = subject.trim()
     const timer = window.setTimeout(
-      () => setSuggestQuery(trimmed.length >= MIN_SUBJECT_LENGTH ? trimmed : undefined),
+      () => setSuggestQuery(buildSuggestionQuery(trimmed)),
       SUGGEST_DEBOUNCE_MS,
     )
     return () => window.clearTimeout(timer)
