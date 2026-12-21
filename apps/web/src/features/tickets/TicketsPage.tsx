@@ -1,47 +1,199 @@
-import { useState } from 'react'
+import { Link, useNavigate, useSearch } from '@tanstack/react-router'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCurrentUser } from '../auth/session'
 import {
+  Button,
   Card,
   Dialog,
-  EmptyState,
+  Kbd,
   PageHeader,
   PlusIcon,
-  Button,
-  Skeleton,
-  TicketIcon,
+  SelectField,
+  TextField,
+  cn,
   useToast,
 } from '../../shared/ui'
-import { useTickets, type TicketDto } from './api'
+import { useTickets } from './api'
+import { TicketTable, TicketsSkeleton } from './TicketList'
 import { CreateTicketForm } from './CreateTicketForm'
-import { TicketPriorityBadge, TicketStatusBadge } from './TicketBadges'
-import { SlaBadge } from '../sla'
+import {
+  SAVED_VIEWS,
+  VIEW_LABELS,
+  appliesClientOnlyOpenFilter,
+  isOpenStatus,
+  toTicketListFilters,
+  type InboxSearch,
+  type SavedView,
+} from './inbox-search'
+import { useInboxKeyboard, type InboxKeyAction } from './use-inbox-keyboard'
+import { TICKET_PRIORITIES, TICKET_STATUSES } from '@beacon/domain'
 
-const relativeTime = new Intl.RelativeTimeFormat('en', { numeric: 'auto' })
-
-function age(iso: string): string {
-  const minutes = Math.round((new Date(iso).getTime() - Date.now()) / 60_000)
-  if (Math.abs(minutes) < 60) return relativeTime.format(minutes, 'minute')
-  const hours = Math.round(minutes / 60)
-  if (Math.abs(hours) < 48) return relativeTime.format(hours, 'hour')
-  return relativeTime.format(Math.round(hours / 24), 'day')
-}
+const SEARCH_DEBOUNCE_MS = 300
 
 export function TicketsPage() {
-  const tickets = useTickets()
+  const search = useSearch({ from: '/app/authenticated/tickets' })
+  const navigate = useNavigate({ from: '/tickets' })
+  const me = useCurrentUser()
+  const isRequester = me.data?.role === 'requester'
   const toast = useToast()
   const [composing, setComposing] = useState(false)
+  const searchWrap = useRef<HTMLDivElement>(null)
+  const [activeIndex, setActiveIndex] = useState(0)
+  const [query, setQuery] = useState(search.q ?? '')
+
+  const setSearch = useCallback(
+    (next: InboxSearch) => {
+      void navigate({ search: next, replace: true })
+    },
+    [navigate],
+  )
+
+  // Debounced search box: the URL is the source of truth, the input is local state.
+  useEffect(() => {
+    const trimmed = query.trim()
+    if ((search.q ?? '') === trimmed) return
+    const timer = window.setTimeout(
+      () => setSearch({ ...search, q: trimmed || undefined }),
+      SEARCH_DEBOUNCE_MS,
+    )
+    return () => window.clearTimeout(timer)
+    // Only the typed text drives this; `search` is read at fire time.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [query])
+
+  const filters = toTicketListFilters(search)
+  const tickets = useTickets(filters)
+  const visible = useMemo(() => {
+    const items = tickets.data?.items ?? []
+    return appliesClientOnlyOpenFilter(search) ? items.filter((t) => isOpenStatus(t.status)) : items
+  }, [tickets.data, search])
+
+  // The cursor can sit past the end after a filter change; clamp it when reading.
+  const active = Math.min(activeIndex, Math.max(visible.length - 1, 0))
+
+  const onAction = useCallback(
+    (action: InboxKeyAction) => {
+      if (action.type === 'move') setActiveIndex(action.index)
+      if (action.type === 'focus-search') searchWrap.current?.querySelector('input')?.focus()
+      if (action.type === 'compose' && !isRequester) setComposing(true)
+      if (action.type === 'open') {
+        const ticket = visible[active]
+        if (ticket) void navigate({ to: '/tickets/$ticketId', params: { ticketId: ticket.id } })
+      }
+    },
+    [active, isRequester, navigate, visible],
+  )
+  useInboxKeyboard({ activeIndex: active, count: visible.length, onAction })
 
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Tickets"
-        description="Newest first."
+        title={isRequester ? 'My requests' : 'Inbox'}
+        description={
+          isRequester
+            ? 'Requests you have opened. Reply here at any time.'
+            : 'Work the queue. Use j and k to move, Enter to open.'
+        }
         actions={
-          <Button onClick={() => setComposing(true)}>
-            <PlusIcon className="size-4" />
-            New ticket
-          </Button>
+          isRequester ? (
+            <Link to="/requests/new" className={buttonLinkClass}>
+              <PlusIcon className="size-4" />
+              New request
+            </Link>
+          ) : (
+            <Button onClick={() => setComposing(true)}>
+              <PlusIcon className="size-4" />
+              New ticket
+              <Kbd>c</Kbd>
+            </Button>
+          )
         }
       />
+
+      {!isRequester ? (
+        <nav aria-label="Saved views" className="flex flex-wrap gap-2">
+          {SAVED_VIEWS.map((view) => (
+            <ViewButton
+              key={view}
+              view={view}
+              active={(search.view ?? 'open') === view}
+              onSelect={() =>
+                setSearch({
+                  ...search,
+                  view,
+                  status: undefined,
+                  priority: undefined,
+                  assignee: undefined,
+                })
+              }
+            />
+          ))}
+        </nav>
+      ) : null}
+
+      <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_repeat(3,auto)] sm:items-end">
+        <div ref={searchWrap} className="contents">
+          <TextField
+            type="search"
+            label="Search tickets"
+            placeholder="Subject or description"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            hint={
+              <>
+                Press <Kbd>/</Kbd> to focus
+              </>
+            }
+          />
+        </div>
+        {!isRequester ? (
+          <>
+            <SelectField
+              label="Status"
+              value={search.status ?? ''}
+              onChange={(event) =>
+                setSearch({
+                  ...search,
+                  status: (event.target.value || undefined) as InboxSearch['status'],
+                })
+              }
+              options={[
+                { value: '', label: 'Any status' },
+                ...TICKET_STATUSES.map((s) => ({ value: s, label: s })),
+              ]}
+            />
+            <SelectField
+              label="Priority"
+              value={search.priority ?? ''}
+              onChange={(event) =>
+                setSearch({
+                  ...search,
+                  priority: (event.target.value || undefined) as InboxSearch['priority'],
+                })
+              }
+              options={[
+                { value: '', label: 'Any priority' },
+                ...TICKET_PRIORITIES.map((p) => ({ value: p, label: p })),
+              ]}
+            />
+            <SelectField
+              label="Assignee"
+              value={search.assignee ?? ''}
+              onChange={(event) =>
+                setSearch({
+                  ...search,
+                  assignee: (event.target.value || undefined) as InboxSearch['assignee'],
+                })
+              }
+              options={[
+                { value: '', label: 'Anyone' },
+                { value: 'me', label: 'Me' },
+                { value: 'unassigned', label: 'Unassigned' },
+              ]}
+            />
+          </>
+        ) : null}
+      </div>
 
       <Dialog
         open={composing}
@@ -66,73 +218,48 @@ export function TicketsPage() {
           </p>
         </Card>
       ) : null}
-      {tickets.data ? <TicketTable tickets={tickets.data.items} /> : null}
+      {tickets.data ? (
+        <TicketTable
+          tickets={visible}
+          activeIndex={active}
+          onActivate={setActiveIndex}
+          isRequester={isRequester}
+          filtered={
+            search.q !== undefined ||
+            (search.view ?? 'open') !== 'open' ||
+            Boolean(search.status || search.priority || search.assignee)
+          }
+        />
+      ) : null}
     </div>
   )
 }
 
-function TicketsSkeleton() {
+const buttonLinkClass =
+  'inline-flex items-center justify-center gap-2 rounded-lg bg-accent px-3.5 py-2 text-sm font-medium text-accent-fg hover:bg-accent-hover'
+
+function ViewButton({
+  view,
+  active,
+  onSelect,
+}: {
+  view: SavedView
+  active: boolean
+  onSelect: () => void
+}) {
   return (
-    <Card
-      role="status"
-      aria-label="Loading tickets"
-      className="divide-y divide-border overflow-hidden"
+    <button
+      type="button"
+      aria-pressed={active}
+      onClick={onSelect}
+      className={cn(
+        'rounded-full border px-3 py-1.5 text-sm font-medium transition-colors',
+        active
+          ? 'border-accent bg-accent-subtle text-accent'
+          : 'border-border text-fg-muted hover:bg-surface-hover hover:text-fg',
+      )}
     >
-      {[0, 1, 2, 3].map((row) => (
-        <div key={row} className="flex items-center gap-4 px-5 py-4">
-          <div className="min-w-0 flex-1 space-y-2">
-            <Skeleton className="h-3.5 w-2/3" />
-            <Skeleton className="h-3 w-1/2" />
-          </div>
-          <Skeleton className="hidden h-5 w-16 sm:block" />
-          <Skeleton className="h-5 w-16" />
-        </div>
-      ))}
-    </Card>
-  )
-}
-
-function TicketTable({ tickets }: { tickets: readonly TicketDto[] }) {
-  if (tickets.length === 0) {
-    return (
-      <Card>
-        <EmptyState
-          icon={<TicketIcon className="size-5" />}
-          title="No tickets yet"
-          description="Tickets you can see will show up here as soon as they are created."
-        />
-      </Card>
-    )
-  }
-  return (
-    <Card className="overflow-hidden">
-      <ul aria-label="Tickets" className="divide-y divide-border">
-        {tickets.map((ticket) => (
-          <TicketRow key={ticket.id} ticket={ticket} />
-        ))}
-      </ul>
-    </Card>
-  )
-}
-
-function TicketRow({ ticket }: { ticket: TicketDto }) {
-  return (
-    <li className="flex items-center gap-4 px-5 py-4 transition-colors hover:bg-surface-hover">
-      <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-medium">{ticket.subject}</p>
-        <p className="truncate text-xs text-fg-muted">{ticket.description}</p>
-      </div>
-      <div className="hidden items-center gap-2 sm:flex">
-        <TicketPriorityBadge priority={ticket.priority} />
-      </div>
-      <TicketStatusBadge status={ticket.status} />
-      <SlaBadge sla={ticket.sla} />
-      <time
-        dateTime={ticket.createdAt}
-        className="hidden w-24 text-right text-xs text-fg-subtle md:block"
-      >
-        {age(ticket.createdAt)}
-      </time>
-    </li>
+      {VIEW_LABELS[view]}
+    </button>
   )
 }
