@@ -21,6 +21,8 @@ const OWNER = byRole('owner')
 const AGENT = byRole('agent')
 const REQUESTER = byRole('requester')
 
+const STATES = ['on_track', 'at_risk', 'breached', 'met', 'paused']
+
 const FULL_TABLE = [
   { priority: 'low', firstResponseMinutes: 600, resolutionMinutes: 9000 },
   { priority: 'normal', firstResponseMinutes: 300, resolutionMinutes: 4000 },
@@ -83,15 +85,13 @@ describe('SLA HTTP API', () => {
 
   it('exposes the SLA state on ticket responses', async () => {
     const res = await api.request('/api/tickets', { headers: await authFor(AGENT.email) })
-    const body = (await res.json()) as { items: { sla: Record<string, { state: string }> }[] }
+    const body = (await res.json()) as {
+      items: { sla: { firstResponse: { state: string }; resolution: { state: string } } }[]
+    }
     expect(body.items.length).toBeGreaterThan(0)
     for (const ticket of body.items) {
-      expect(['on_track', 'at_risk', 'breached', 'met', 'paused']).toContain(
-        ticket.sla.firstResponse.state,
-      )
-      expect(['on_track', 'at_risk', 'breached', 'met', 'paused']).toContain(
-        ticket.sla.resolution.state,
-      )
+      expect(STATES).toContain(ticket.sla.firstResponse.state)
+      expect(STATES).toContain(ticket.sla.resolution.state)
     }
   })
 
