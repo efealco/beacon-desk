@@ -142,19 +142,41 @@ Owner and admin dashboard:
 
 All of it is computed with SQL aggregates behind one `analytics` module.
 
-## Wave 3: hardening and storytelling ⏳
+## Wave 3: hardening and storytelling 🔨
 
 - **Audit log.** `audit_events` for every state change, viewable by admins.
 - **Sign-in rate limiting** on the server runtime.
 - **Accessibility** pass (axe in E2E) and a performance budget for the demo's first load.
-- **README** screenshots and GIF, OpenAPI reference page (Scalar) and an architecture walkthrough.
+- **README** screenshots and GIF, OpenAPI reference page and an architecture walkthrough.
 
 ### WP-10 · Audit log and sign-in rate limiting ✅
 
 _Owner area: the `audit` module, the rate limiter port, `features/audit/`._
 
-- **Audit trail.** `audit_events` (append-only) records every AppEvent: the actor, the action, the subject, a short summary and non-secret metadata. Sign-in and sign-out are recorded too. `auditEntryFor` maps each event with an exhaustive `switch`, so a new event cannot be forgotten. Recording uses a bus subscriber after commit ([ADR 0010](adr/0010-wp10-audit-recording.md)).
+- **Audit trail.** `audit_events` (append-only) records every AppEvent: the actor, the action, the subject, a short summary and non-secret metadata. Sign-in and sign-out are recorded too. `auditEntryFor` maps each event with an exhaustive `switch`, so a new event cannot be forgotten. Recording uses a bus subscriber after commit ([ADR 0010](adr/0010-audit-recording.md)).
 - **Permission.** `audit:read` for owners and admins. `GET /api/audit-events` is cursor-paged by `(occurred_at, id)` and filters by action and actor.
 - **Web.** `/settings/audit` with a filterable timeline, actor names, relative times, links to tickets, articles and members, and "Load more". Listed in the admin navigation.
-- **Sign-in rate limiting.** Server runtime only. 5 attempts per 15 minutes per email and IP, and 20 per 15 minutes per IP, on sign-in and sign-up. A 429 carries `Retry-After`, and the sign-in page shows the wait. A successful sign-in clears its email key. `TRUST_PROXY` controls whether `X-Forwarded-For` is read ([ADR 0011](adr/0011-wp10-sign-in-rate-limiting.md)). The browser runtime passes a no-op limiter explicitly.
+- **Sign-in rate limiting.** Server runtime only. 5 attempts per 15 minutes per email and IP, and 20 per 15 minutes per IP, on sign-in and sign-up. A 429 carries `Retry-After`, and the sign-in page shows the wait. A successful sign-in clears its email key. `TRUST_PROXY` controls whether `X-Forwarded-For` is read ([ADR 0011](adr/0011-sign-in-rate-limiting.md)). The browser runtime passes a no-op limiter explicitly.
 - **Tests.** Domain rules, use cases (including tenant isolation and the 403 for agents), PGlite contract, HTTP tests with a real limiter and a fixed clock, component and label tests, and `e2e/audit.spec.ts`.
+
+### WP-11 · Accessibility, performance, API reference and README visuals ✅
+
+_Owner area: `apps/web` polish, `scripts/`, `docs/`, README._
+
+Shipped:
+
+- **Accessibility.** `apps/web/e2e/a11y.spec.ts` scans every main page in light and dark themes with axe
+  (WCAG 2.1 A and AA, plus best-practice landmarks). Serious and critical findings fail the run. Fixed:
+  text tokens below 4.5:1 (info, success, warning, danger, fg-subtle), an accessible name that hid visible
+  text on the account menu, the missing main landmark on sign-up, an opacity-reduced SLA timer, and the
+  inbox `Enter` shortcut taking over focused links. Keyboard tests cover the skip link and the mobile
+  navigation dialog's focus return.
+- **Performance budget.** Heavy pages are lazy routes. `npm run check:budget` fails above 135 KiB gzip of
+  initial JS (measured 123 KiB). CI runs it after the web build. Numbers are in
+  [ARCHITECTURE.md](ARCHITECTURE.md#performance-budget).
+- **API reference** at `/api-docs`, rendered from the live OpenAPI document. Scalar was measured and
+  replaced by a small view ([ADR 0012](adr/0012-api-reference-without-scalar.md)).
+- **README** rewritten as a portfolio page with the in-browser architecture, the AI key note and the
+  screenshots.
+- **Screenshots and GIF.** `npm run screenshots` writes `docs/screenshots/` from the production build.
+  The GIF needs ffmpeg and is skipped without it.
