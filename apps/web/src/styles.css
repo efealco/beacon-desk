@@ -1,33 +1,177 @@
 @import 'tailwindcss';
 
 /*
- * Design tokens. Components use semantic names (bg-surface, text-fg-muted, bg-accent),
- * never raw palette colors, so theming is a change in this file only.
+ * Design tokens.
+ *
+ * Components only use semantic names (bg-surface, text-fg-muted, bg-accent), never raw
+ * palette colors, so a theme is a change in this file only.
+ *
+ * Each palette token is a `light-dark()` pair. The pair resolves through `color-scheme`,
+ * which `index.html` sets via `data-theme` (light / dark) and which otherwise follows the
+ * OS preference. One declaration covers both themes.
  */
 @theme {
-  --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
+  /* Typography: system stacks only, so the demo works offline and needs no font CDN. */
+  --font-sans:
+    ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
 
-  --color-canvas: oklch(0.985 0.003 260);
-  --color-surface: oklch(1 0 0);
-  --color-surface-raised: oklch(0.99 0.002 260);
-  --color-surface-hover: oklch(0.96 0.005 260);
-  --color-border: oklch(0.91 0.008 260);
+  /* Radius scale. */
+  --radius-md: 0.5rem;
+  --radius-lg: 0.625rem;
+  --radius-xl: 0.875rem;
+  --radius-2xl: 1.125rem;
 
-  --color-fg: oklch(0.22 0.02 265);
-  --color-fg-muted: oklch(0.45 0.02 265);
-  --color-fg-subtle: oklch(0.6 0.015 265);
+  /* Shadow scale. */
+  --shadow-sm: 0 1px 2px 0 var(--c-shadow);
+  --shadow-card: 0 1px 2px 0 var(--c-shadow), 0 0 0 1px var(--c-hairline);
+  --shadow-overlay: 0 24px 48px -12px var(--c-shadow-strong), 0 2px 6px -2px var(--c-shadow);
 
-  --color-accent: oklch(0.55 0.2 275);
-  --color-accent-fg: oklch(0.99 0 0);
+  --color-canvas: var(--c-canvas);
+  --color-surface: var(--c-surface);
+  --color-surface-raised: var(--c-surface-raised);
+  --color-surface-hover: var(--c-surface-hover);
+  --color-border: var(--c-border);
+  --color-border-strong: var(--c-border-strong);
 
-  --color-info: oklch(0.55 0.15 245);
-  --color-success: oklch(0.55 0.14 155);
-  --color-warning: oklch(0.62 0.15 65);
-  --color-danger: oklch(0.56 0.2 25);
+  --color-fg: var(--c-fg);
+  --color-fg-muted: var(--c-fg-muted);
+  --color-fg-subtle: var(--c-fg-subtle);
+
+  --color-accent: var(--c-accent);
+  --color-accent-fg: var(--c-accent-fg);
+  --color-accent-subtle: var(--c-accent-subtle);
+
+  --color-info: var(--c-info);
+  --color-success: var(--c-success);
+  --color-warning: var(--c-warning);
+  --color-danger: var(--c-danger);
+
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+}
+
+:root {
+  color-scheme: light dark;
+
+  --c-canvas: light-dark(oklch(0.985 0.003 265), oklch(0.165 0.012 265));
+  --c-surface: light-dark(oklch(1 0 0), oklch(0.21 0.014 265));
+  --c-surface-raised: light-dark(oklch(0.995 0.002 265), oklch(0.245 0.015 265));
+  --c-surface-hover: light-dark(oklch(0.965 0.005 265), oklch(0.28 0.016 265));
+  --c-border: light-dark(oklch(0.915 0.008 265), oklch(0.33 0.016 265));
+  --c-border-strong: light-dark(oklch(0.84 0.01 265), oklch(0.42 0.018 265));
+  --c-hairline: light-dark(oklch(0 0 0 / 0.04), oklch(1 0 0 / 0.04));
+
+  --c-fg: light-dark(oklch(0.21 0.02 265), oklch(0.97 0.005 265));
+  --c-fg-muted: light-dark(oklch(0.46 0.02 265), oklch(0.76 0.015 265));
+  --c-fg-subtle: light-dark(oklch(0.55 0.017 265), oklch(0.64 0.015 265));
+
+  --c-accent: light-dark(oklch(0.52 0.21 275), oklch(0.72 0.17 282));
+  --c-accent-fg: light-dark(oklch(0.99 0 0), oklch(0.18 0.03 280));
+  --c-accent-subtle: light-dark(oklch(0.52 0.21 275 / 0.1), oklch(0.72 0.17 282 / 0.16));
+
+  --c-info: light-dark(oklch(0.52 0.15 245), oklch(0.78 0.12 245));
+  --c-success: light-dark(oklch(0.52 0.14 155), oklch(0.8 0.14 155));
+  --c-warning: light-dark(oklch(0.6 0.15 65), oklch(0.83 0.14 80));
+  --c-danger: light-dark(oklch(0.54 0.2 25), oklch(0.74 0.17 25));
+
+  --c-shadow: light-dark(oklch(0.2 0.02 265 / 0.07), oklch(0 0 0 / 0.45));
+  --c-shadow-strong: light-dark(oklch(0.2 0.02 265 / 0.18), oklch(0 0 0 / 0.65));
+}
+
+/* index.html sets data-theme before paint; these make a forced theme explicit. */
+[data-theme='light'] {
+  color-scheme: light;
+}
+[data-theme='dark'] {
+  color-scheme: dark;
 }
 
 @layer base {
   html {
     @apply bg-canvas text-fg antialiased;
+    font-family: var(--font-sans);
+    text-rendering: optimizeLegibility;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  ::selection {
+    background: var(--color-accent-subtle);
+  }
+
+  dialog::backdrop {
+    background: oklch(0.1 0.01 265 / 0.55);
+    backdrop-filter: blur(2px);
+  }
+}
+
+@layer utilities {
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+  }
+
+  @keyframes rise-in {
+    from {
+      opacity: 0;
+      transform: translateY(6px) scale(0.98);
+    }
+  }
+
+  @keyframes slide-in-left {
+    from {
+      transform: translateX(-100%);
+    }
+  }
+
+  @keyframes boot-pulse {
+    0%,
+    100% {
+      opacity: 0.35;
+      transform: scale(0.85);
+    }
+    50% {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+
+  .animate-rise-in {
+    animation: rise-in 180ms var(--ease-standard) both;
+  }
+
+  .animate-fade-in {
+    animation: fade-in 160ms ease-out both;
+  }
+
+  .animate-slide-in-left {
+    animation: slide-in-left 220ms var(--ease-standard) both;
+  }
+
+  .animate-boot-pulse {
+    animation: boot-pulse 1.6s ease-in-out infinite;
+  }
+}
+
+/* Users who ask for less motion get instant state changes, not a flat page. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }
