@@ -7,6 +7,7 @@ import {
   Outlet,
   redirect,
 } from '@tanstack/react-router'
+import { parseRangeDays, type RangeDays } from '../features/analytics/analytics-range'
 import { SignInPage } from '../features/auth/SignInPage'
 import { SignUpPage } from '../features/auth/SignUpPage'
 import { parseInboxSearch } from '../features/tickets/inbox-search'
@@ -32,6 +33,10 @@ const AiPage = lazyRouteComponent(() => import('../features/ai/AiPage'), 'AiPage
 const SlaSettingsPage = lazyRouteComponent(
   () => import('../features/sla/SlaSettingsPage'),
   'SlaSettingsPage',
+)
+const AnalyticsPage = lazyRouteComponent(
+  () => import('../features/analytics/AnalyticsPage'),
+  'AnalyticsPage',
 )
 const AuditPage = lazyRouteComponent(() => import('../features/audit/AuditPage'), 'AuditPage')
 const MembersPage = lazyRouteComponent(
@@ -144,6 +149,16 @@ const aiRoute = createRoute({
   component: AiPage,
 })
 
+const analyticsRoute = createRoute({
+  getParentRoute: () => authenticatedRoute,
+  path: '/analytics',
+  // The window lives in the URL (`?range=7|30|90`) so a dashboard can be bookmarked.
+  validateSearch: (raw: Record<string, unknown>): { range: RangeDays } => ({
+    range: parseRangeDays(raw.range),
+  }),
+  component: AnalyticsPage,
+})
+
 const ticketDetailRoute = createRoute({
   getParentRoute: () => authenticatedRoute,
   path: '/tickets/$ticketId',
@@ -191,6 +206,7 @@ const routeTree = rootRoute.addChildren([
       slaSettingsRoute,
       auditRoute,
       aiRoute,
+      analyticsRoute,
       ticketDetailRoute,
       newRequestRoute,
       knowledgeRoute,

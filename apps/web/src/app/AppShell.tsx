@@ -4,6 +4,7 @@ import '../features/sla/live'
 import '../features/ai/live'
 import '../features/knowledge/live'
 import '../features/members/live'
+import '../features/analytics/live'
 import { Link, Outlet } from '@tanstack/react-router'
 import { useState, type ReactNode } from 'react'
 import { useCurrentUser } from '../features/auth/session'
@@ -15,6 +16,7 @@ import {
   Button,
   MenuIcon,
   ShieldIcon,
+  ChartIcon,
   SparklesIcon,
   TicketIcon,
   cn,
@@ -78,6 +80,7 @@ function navItemsFor(role: string | undefined): NavItem[] {
     { to: '/ai', label: 'AI assistant', icon: <SparklesIcon className="size-4" /> },
   ]
   if (role === 'owner' || role === 'admin') {
+    staff.push({ to: '/analytics', label: 'Analytics', icon: <ChartIcon className="size-4" /> })
     staff.push({ to: '/members', label: 'Members', icon: <MembersGlyph /> })
   }
   return [...staff, ABOUT]

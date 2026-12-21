@@ -88,3 +88,9 @@ export const SparklesIcon = icon(
 )
 
 export const ShieldIcon = icon(<path d="M12 3 4 6v6c0 4.5 3.4 8.2 8 9 4.6-.8 8-4.5 8-9V6l-8-3Z" />)
+
+export const ChartIcon = icon(
+  <>
+    <path d="M4 20V10M10 20V4M16 20v-7M22 20H2" strokeLinecap="round" />
+  </>,
+)
