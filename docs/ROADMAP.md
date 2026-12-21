@@ -18,7 +18,7 @@ Done by the architect.
 
 ## Wave 1: core modules (parallel)
 
-### WP-1 · Ticket workflow 🔨
+### WP-1 · Ticket workflow ✅
 
 _Owner area: the tickets module in every layer._
 

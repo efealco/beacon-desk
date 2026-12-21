@@ -1,5 +1,5 @@
 import type { CurrentUser, Page } from '@beacon/application'
-import type { Organization, Ticket, User } from '@beacon/domain'
+import type { Organization, Ticket, TicketMessage, User } from '@beacon/domain'
 
 /**
  * Domain -> wire format. Presenters are the only place that decides what leaves the
@@ -27,8 +27,19 @@ export const presentTicket = (ticket: Ticket) => ({
   priority: ticket.priority,
   requesterId: ticket.requesterId,
   assigneeId: ticket.assigneeId,
+  firstResponseAt: ticket.firstResponseAt?.toISOString() ?? null,
+  resolvedAt: ticket.resolvedAt?.toISOString() ?? null,
   createdAt: ticket.createdAt.toISOString(),
   updatedAt: ticket.updatedAt.toISOString(),
+})
+
+export const presentTicketMessage = (message: TicketMessage) => ({
+  id: message.id,
+  ticketId: message.ticketId,
+  authorId: message.authorId,
+  visibility: message.visibility,
+  body: message.body,
+  createdAt: message.createdAt.toISOString(),
 })
 
 export const presentPage = <T, R>(page: Page<T>, present: (item: T) => R) => ({

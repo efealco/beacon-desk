@@ -206,11 +206,11 @@ Current tables:
 - `users`
 - `memberships` (organization, user, role)
 - `sessions`
-- `tickets`
+- `tickets` (with `first_response_at` and `resolved_at`)
+- `ticket_messages` (public replies and internal notes)
 
 The [roadmap](ROADMAP.md) adds these tables:
 
-- `ticket_messages`
 - `knowledge_articles` (with a generated `tsvector` column)
 - `sla_policies`
 - `ai_suggestions`
