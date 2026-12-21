@@ -3,6 +3,7 @@ import {
   asUserId,
   assertStrongPassword,
   conflict,
+  defaultSlaPolicies,
   normalizeDisplayName,
   normalizeEmail,
   normalizeOrganizationName,
@@ -51,6 +52,7 @@ export class SignUp {
       await repos.organizations.insert(organization)
       await repos.users.insert(user)
       await repos.memberships.insert({ organizationId, userId, role: 'owner', createdAt: now })
+      await repos.sla.upsertPolicies(defaultSlaPolicies(organizationId, now))
 
       const session = await issueSession(this.deps, repos.sessions, userId, organizationId)
       return {

@@ -1,12 +1,7 @@
-import {
-  asTicketId,
-  assertCan,
-  openTicket,
-  type Actor,
-  type Ticket,
-  type TicketPriority,
-} from '@beacon/domain'
+import { asTicketId, assertCan, openTicket, type Actor, type TicketPriority } from '@beacon/domain'
 import type { ApplicationDependencies } from '../dependencies'
+import { loadPolicyTable } from '../sla/policy-table'
+import { withSla, type TicketWithSla } from '../sla/ticket-with-sla'
 
 export interface CreateTicketInput {
   readonly subject: string
@@ -17,7 +12,7 @@ export interface CreateTicketInput {
 export class CreateTicket {
   constructor(private readonly deps: ApplicationDependencies) {}
 
-  async execute(actor: Actor, input: CreateTicketInput): Promise<Ticket> {
+  async execute(actor: Actor, input: CreateTicketInput): Promise<TicketWithSla> {
     assertCan(actor, 'ticket:create')
     // Requesters cannot choose a priority; triage (human or AI) sets it.
     const priority = actor.role === 'requester' ? undefined : input.priority
@@ -34,7 +29,11 @@ export class CreateTicket {
       this.deps.clock.now(),
     )
 
-    await this.deps.uow.run((repos) => repos.tickets.insert(ticket))
+    const view = await this.deps.uow.run(async (repos) => {
+      await repos.tickets.insert(ticket)
+      const policies = await loadPolicyTable(repos.sla, ticket.organizationId, ticket.createdAt)
+      return withSla(ticket, policies, ticket.createdAt)
+    })
 
     this.deps.events.publish({
       type: 'ticket.created',
@@ -42,6 +41,6 @@ export class CreateTicket {
       ticketId: ticket.id,
       occurredAt: ticket.createdAt,
     })
-    return ticket
+    return view
   }
 }

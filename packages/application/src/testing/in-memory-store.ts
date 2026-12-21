@@ -3,12 +3,14 @@ import type {
   Membership,
   Organization,
   Session,
+  SlaPolicy,
   Ticket,
   TicketMessage,
   User,
 } from '@beacon/domain'
 import type { Repositories, UnitOfWork } from '../ports/unit-of-work'
 import type { KnowledgeArticleRepository } from '../knowledge/ports'
+import type { SlaNotification, SlaRepository } from '../sla/ports'
 import { inMemoryKnowledgeRepository } from './in-memory-knowledge'
 import { toPage, type CursorPosition } from '../shared/pagination'
 
@@ -21,6 +23,8 @@ export interface InMemoryTables {
   tickets: Map<string, Ticket>
   ticketMessages: Map<string, TicketMessage>
   knowledge: Map<string, KnowledgeArticle>
+  slaPolicies: Map<string, SlaPolicy>
+  slaNotifications: Map<string, SlaNotification>
 }
 
 export const emptyTables = (): InMemoryTables => ({
@@ -31,9 +35,14 @@ export const emptyTables = (): InMemoryTables => ({
   tickets: new Map(),
   ticketMessages: new Map(),
   knowledge: new Map(),
+  slaPolicies: new Map(),
+  slaNotifications: new Map(),
 })
 
 const membershipKey = (organizationId: string, userId: string) => `${organizationId}:${userId}`
+const policyKey = (organizationId: string, priority: string) => `${organizationId}:${priority}`
+const notificationKey = (n: SlaNotification) =>
+  `${n.organizationId}:${n.ticketId}:${n.target}:${n.level}`
 const newestFirst = (a: Ticket, b: Ticket) =>
   b.createdAt.getTime() - a.createdAt.getTime() || b.id.localeCompare(a.id)
 /** True when `row` sorts strictly after the cursor in newest-first order. */
@@ -43,8 +52,27 @@ const isPastCursor = (row: Ticket, cursor: CursorPosition) =>
 
 function repositoriesFor(t: InMemoryTables): Repositories {
   const knowledge: KnowledgeArticleRepository = inMemoryKnowledgeRepository(t.knowledge)
+  const sla: SlaRepository = {
+    listPolicies: async (o) => [...t.slaPolicies.values()].filter((p) => p.organizationId === o),
+    upsertPolicies: async (policies) => {
+      for (const policy of policies)
+        t.slaPolicies.set(policyKey(policy.organizationId, policy.priority), policy)
+    },
+    recordNotification: async (n) => {
+      const key = notificationKey(n)
+      if (t.slaNotifications.has(key)) return false
+      t.slaNotifications.set(key, n)
+      return true
+    },
+    listOpenTicketsForScan: async (limit) =>
+      [...t.tickets.values()]
+        .filter((x) => ['new', 'open', 'pending'].includes(x.status))
+        .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime() || a.id.localeCompare(b.id))
+        .slice(0, limit),
+  }
   return {
     knowledge,
+    sla,
     organizations: {
       findById: async (id) => t.organizations.get(id) ?? null,
       findBySlug: async (slug) =>

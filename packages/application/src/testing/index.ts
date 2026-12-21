@@ -9,6 +9,7 @@ import { webCryptoSessionTokens } from '../platform/web-crypto-session-tokens'
 import { InMemoryUnitOfWork } from './in-memory-store'
 
 export { InMemoryUnitOfWork, emptyTables, type InMemoryTables } from './in-memory-store'
+export { ManualJobTimer } from './manual-job-timer'
 
 /** A clock tests can move forward explicitly. */
 export class FixedClock implements Clock {

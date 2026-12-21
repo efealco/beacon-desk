@@ -16,6 +16,8 @@ import {
 } from '@beacon/domain'
 import type { ApplicationDependencies } from '../dependencies'
 import type { Repositories } from '../ports/unit-of-work'
+import { loadPolicyTable } from '../sla/policy-table'
+import { withSla, type TicketWithSla } from '../sla/ticket-with-sla'
 
 export interface UpdateTicketInput {
   readonly ticketId: TicketId
@@ -31,7 +33,7 @@ const TRACKED_FIELDS = ['status', 'priority', 'assigneeId'] as const
 export class UpdateTicket {
   constructor(private readonly deps: ApplicationDependencies) {}
 
-  async execute(actor: Actor, input: UpdateTicketInput): Promise<Ticket> {
+  async execute(actor: Actor, input: UpdateTicketInput): Promise<TicketWithSla> {
     assertCan(actor, 'ticket:update')
     if (input.assigneeId !== undefined) assertCan(actor, 'ticket:assign')
 
@@ -43,7 +45,8 @@ export class UpdateTicket {
 
       const next = applyChanges(current, input, now)
       if (next !== current) await repos.tickets.update(next)
-      return { before: current, after: next }
+      const policies = await loadPolicyTable(repos.sla, actor.organizationId, now)
+      return { before: current, after: withSla(next, policies, now) }
     })
 
     const changes = TRACKED_FIELDS.filter((field) => before[field] !== after[field])

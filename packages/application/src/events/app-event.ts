@@ -2,6 +2,7 @@ import type {
   ArticleId,
   OrganizationId,
   Role,
+  SlaTarget,
   TicketId,
   TicketMessageId,
   TicketMessageVisibility,
@@ -61,6 +62,17 @@ export interface ArticleDeleted extends EventBase<'article.deleted'> {
   readonly articleId: ArticleId
 }
 
+/** Emitted once per ticket, target and level by the `sla.scan` job. */
+export interface SlaAtRisk extends EventBase<'sla.at_risk'> {
+  readonly ticketId: TicketId
+  readonly target: SlaTarget
+}
+
+export interface SlaBreached extends EventBase<'sla.breached'> {
+  readonly ticketId: TicketId
+  readonly target: SlaTarget
+}
+
 export type AppEvent =
   | TicketCreated
   | TicketUpdated
@@ -71,5 +83,7 @@ export type AppEvent =
   | ArticlePublished
   | ArticleUpdated
   | ArticleDeleted
+  | SlaAtRisk
+  | SlaBreached
 
 export type AppEventType = AppEvent['type']
