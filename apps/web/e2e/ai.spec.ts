@@ -46,7 +46,10 @@ test.describe('AI assistance (demo provider)', () => {
   test('a requester is told AI assistance is for staff', async ({ page }) => {
     await page.goto('./sign-in')
     await page.getByRole('button', { name: /Riley Chen/ }).click()
-    await page.getByRole('link', { name: 'AI assistant' }).click()
+    // Requesters have no nav entry; the page still explains itself when opened directly.
+    await expect(page.getByRole('navigation', { name: 'Primary' })).toBeVisible()
+    await expect(page.getByRole('link', { name: 'AI assistant' })).toHaveCount(0)
+    await page.goto('./ai')
     await expect(page.getByRole('heading', { name: 'AI assistance is for staff' })).toBeVisible()
   })
 

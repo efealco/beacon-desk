@@ -24,6 +24,8 @@ test.describe('agent workspace', () => {
 
     await page.getByRole('link', { name: subject }).click()
     await expect(page.getByRole('heading', { level: 1, name: subject })).toBeVisible()
+    // The SLA and AI panels are mounted in the side panel for staff.
+    await expect(page.getByRole('region', { name: 'SLA timers' })).toBeVisible()
 
     // Internal note: switch to the tab, then post.
     await page.getByRole('tab', { name: 'Internal note' }).click()

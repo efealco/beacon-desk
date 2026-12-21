@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router'
 import { Card, EmptyState, Skeleton, TicketIcon, cn } from '../../shared/ui'
 import type { TicketDto } from './api'
+import { SlaBadge } from '../sla'
 import { TicketPriorityBadge, TicketStatusBadge } from './TicketBadges'
 
 const relativeTime = new Intl.RelativeTimeFormat('en', { numeric: 'auto' })
@@ -112,6 +113,7 @@ function TicketRow({
         <TicketPriorityBadge priority={ticket.priority} />
       </div>
       <TicketStatusBadge status={ticket.status} />
+      <SlaBadge sla={ticket.sla} />
       <time
         dateTime={ticket.createdAt}
         className="hidden w-24 text-right text-xs text-fg-subtle md:block"

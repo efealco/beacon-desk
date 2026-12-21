@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Badge, Button, TextAreaField, type Tone } from '../../shared/ui'
+import { BASE_PATH } from '../../runtime/backend'
 import type { AiSuggestionDto } from './api'
 
 type TriagePayload = Extract<AiSuggestionDto['payload'], { category: string }>
@@ -102,7 +103,7 @@ export function ReplyCard({
               <li key={citation.articleId}>
                 <a
                   className="text-accent underline-offset-2 hover:underline"
-                  href={`/knowledge?article=${citation.articleId}`}
+                  href={`${BASE_PATH}knowledge/${citation.articleId}`}
                 >
                   {citation.title}
                 </a>

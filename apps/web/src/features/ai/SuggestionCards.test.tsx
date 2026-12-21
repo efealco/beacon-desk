@@ -1,3 +1,4 @@
+import { BASE_PATH } from '../../runtime/backend'
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import type { AiSuggestionDto } from './api'
@@ -60,7 +61,7 @@ describe('suggestion cards', () => {
     expect(onAccept).toHaveBeenCalledWith('Refunds take up to 14 days.')
 
     const link = within(screen.getByRole('list')).getByRole('link', { name: 'Refund timing' })
-    expect(link.getAttribute('href')).toBe(`/knowledge?article=${ARTICLE}`)
+    expect(link.getAttribute('href')).toBe(`${BASE_PATH}knowledge/${ARTICLE}`)
   })
 
   it('shows a failed suggestion as a status message and offers no decision', () => {

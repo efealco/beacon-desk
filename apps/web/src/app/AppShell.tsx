@@ -74,6 +74,7 @@ function navItemsFor(role: string | undefined): NavItem[] {
   const staff: NavItem[] = [
     { to: '/tickets', label: 'Inbox', icon: <TicketIcon className="size-4" /> },
     { to: '/knowledge', label: 'Knowledge base', icon: <BookOpenIcon className="size-4" /> },
+    { to: '/ai', label: 'AI assistant', icon: <SparklesIcon className="size-4" /> },
   ]
   if (role === 'owner' || role === 'admin') {
     staff.push({ to: '/members', label: 'Members', icon: <MembersGlyph /> })

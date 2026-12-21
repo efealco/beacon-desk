@@ -163,7 +163,7 @@ function Author({ name }: { name: string }) {
   return (
     <span className="inline-flex items-center gap-2 text-sm font-medium text-fg">
       <Avatar name={name} size="sm" />
-      {name}
+      <span>{name}</span>
     </span>
   )
 }

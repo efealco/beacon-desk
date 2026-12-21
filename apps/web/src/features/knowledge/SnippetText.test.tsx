@@ -17,6 +17,16 @@ describe('parseSnippet', () => {
       { text: '<img src=x onerror=alert(1)>', highlighted: false },
     ])
   })
+
+  it('decodes the API escaping so entities do not show up as text', () => {
+    expect(parseSnippet('the <mark>payment</mark> provider&#39;s gateway &amp; &lt;b&gt;')).toEqual(
+      [
+        { text: 'the ', highlighted: false },
+        { text: 'payment', highlighted: true },
+        { text: " provider's gateway & <b>", highlighted: false },
+      ],
+    )
+  })
 })
 
 describe('SnippetText', () => {
@@ -33,5 +43,13 @@ describe('SnippetText', () => {
     expect(container.querySelector('script')).toBeNull()
     expect(screen.getByText(hostile)).toBeTruthy()
     expect((window as unknown as { __pwned?: number }).__pwned).toBeUndefined()
+  })
+
+  it('renders escaped markup from the API as text, not elements', () => {
+    const { container } = render(
+      <SnippetText snippet="&lt;img src=x onerror=alert(1)&gt; <mark>ok</mark>" />,
+    )
+    expect(container.querySelector('img')).toBeNull()
+    expect(container.textContent).toBe('<img src=x onerror=alert(1)> ok')
   })
 })
