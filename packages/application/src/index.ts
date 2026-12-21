@@ -11,6 +11,7 @@ export type * from './ports/id-generator'
 export type * from './ports/unit-of-work'
 export type * from './identity/ports'
 export type * from './tickets/ports'
+export type * from './knowledge/ports'
 
 export type { SignInInput, SignInResult } from './identity/sign-in'
 export type { Authentication } from './identity/authenticate'
@@ -19,6 +20,10 @@ export type { CreateTicketInput } from './tickets/create-ticket'
 export type { ListTicketsInput, TicketAssigneeFilter } from './tickets/list-tickets'
 export type { UpdateTicketInput } from './tickets/update-ticket'
 export type { AddTicketMessageInput } from './tickets/add-ticket-message'
+export type { CreateArticleInput } from './knowledge/create-article'
+export type { UpdateArticleInput } from './knowledge/update-article'
+export type { SearchArticlesInput, SearchArticlesResult } from './knowledge/search-articles'
+export { escapeHtml, sanitizeSnippet } from './knowledge/snippet'
 
 // Platform-neutral adapters: they use only Web-standard APIs, so every runtime shares them.
 export { systemClock } from './platform/system-clock'

@@ -1,4 +1,5 @@
 import type {
+  ArticleId,
   OrganizationId,
   Role,
   TicketId,
@@ -48,7 +49,27 @@ export interface TicketMessageAdded extends EventBase<'ticket.message_added'> {
   readonly visibility: TicketMessageVisibility
 }
 
+export interface ArticlePublished extends EventBase<'article.published'> {
+  readonly articleId: ArticleId
+}
+
+export interface ArticleUpdated extends EventBase<'article.updated'> {
+  readonly articleId: ArticleId
+}
+
+export interface ArticleDeleted extends EventBase<'article.deleted'> {
+  readonly articleId: ArticleId
+}
+
 export type AppEvent =
-  TicketCreated | TicketUpdated | TicketMessageAdded | MemberAdded | MemberUpdated | MemberRemoved
+  | TicketCreated
+  | TicketUpdated
+  | TicketMessageAdded
+  | MemberAdded
+  | MemberUpdated
+  | MemberRemoved
+  | ArticlePublished
+  | ArticleUpdated
+  | ArticleDeleted
 
 export type AppEventType = AppEvent['type']

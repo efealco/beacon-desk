@@ -1,5 +1,15 @@
-import type { Membership, Organization, Session, Ticket, TicketMessage, User } from '@beacon/domain'
+import type {
+  KnowledgeArticle,
+  Membership,
+  Organization,
+  Session,
+  Ticket,
+  TicketMessage,
+  User,
+} from '@beacon/domain'
 import type { Repositories, UnitOfWork } from '../ports/unit-of-work'
+import type { KnowledgeArticleRepository } from '../knowledge/ports'
+import { inMemoryKnowledgeRepository } from './in-memory-knowledge'
 import { toPage, type CursorPosition } from '../shared/pagination'
 
 /** Plain in-memory tables. Add a map when a module adds a repository. */
@@ -10,6 +20,7 @@ export interface InMemoryTables {
   sessions: Map<string, Session>
   tickets: Map<string, Ticket>
   ticketMessages: Map<string, TicketMessage>
+  knowledge: Map<string, KnowledgeArticle>
 }
 
 export const emptyTables = (): InMemoryTables => ({
@@ -19,6 +30,7 @@ export const emptyTables = (): InMemoryTables => ({
   sessions: new Map(),
   tickets: new Map(),
   ticketMessages: new Map(),
+  knowledge: new Map(),
 })
 
 const membershipKey = (organizationId: string, userId: string) => `${organizationId}:${userId}`
@@ -30,7 +42,9 @@ const isPastCursor = (row: Ticket, cursor: CursorPosition) =>
   (row.createdAt.getTime() === cursor.createdAt.getTime() && row.id < cursor.id)
 
 function repositoriesFor(t: InMemoryTables): Repositories {
+  const knowledge: KnowledgeArticleRepository = inMemoryKnowledgeRepository(t.knowledge)
   return {
+    knowledge,
     organizations: {
       findById: async (id) => t.organizations.get(id) ?? null,
       findBySlug: async (slug) =>
