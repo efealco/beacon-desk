@@ -65,7 +65,7 @@ _Owner area: the `members` module and identity sign-up._
 - **Events.** `member.added`, `member.updated` and `member.removed`.
 - **Endpoints.** `/api/members` (GET, POST), `/api/members/{userId}` (PATCH, DELETE).
 
-### WP-6 · Realtime updates 🔨
+### WP-6 · Realtime updates ✅
 
 _Owner area: `api/src/routes/events.ts`, `web/src/shared/realtime/`._
 

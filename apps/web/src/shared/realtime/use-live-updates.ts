@@ -1,6 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState, useSyncExternalStore } from 'react'
-// Side-effect import: registers the tickets feature's invalidation mappings.
 import { api } from '../api/client'
 import { sessionStore } from '../auth/session-store'
 import { startEventStream, type ConnectionStatus } from './event-stream'

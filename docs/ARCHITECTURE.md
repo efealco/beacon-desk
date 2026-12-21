@@ -178,6 +178,35 @@ Service Worker specifics, handled in `runtime-browser` and `apps/web/build/servi
 - **Events.** Integration events (`AppEvent` union in `application/src/events/app-event.ts`) are published **after** the unit of work commits. They carry ids, not entities.
 - **Consumers.** Realtime updates (SSE) and background jobs subscribe to them.
 
+### Realtime
+
+`GET /api/events/stream` is a Server-Sent Events endpoint (`text/event-stream`) built with
+Hono's `streamSSE`. It is the only realtime transport, and it works in both runtimes.
+
+- **Framing.** The stream opens with `event: ready`. Each AppEvent then arrives as
+  `event: <type>`, `data: <json>` and an incrementing `id:`. A `: keep-alive` comment is sent
+  every 15 s to keep proxies from closing idle connections.
+- **Who receives events.** Staff roles (`ticket:read-all`) receive every event of their
+  organization. **Requesters receive `ready` and keep-alives only.** Events carry ids, not
+  ownership, so filtering them for a requester would need a ticket lookup per event. Until that
+  exists, requesters refresh when they navigate.
+- **Unsubscribe.** The handler subscribes to the `EventSubscriber` port and unsubscribes in
+  `stream.onAbort`, so a closed tab releases its listener.
+- **No buffering.** Responses carry `cache-control: no-cache` and `x-accel-buffering: no`, so
+  reverse proxies forward each event immediately.
+- **Browser runtime.** The service worker returns the handler's `Response` directly. Its body is
+  a `ReadableStream`, which the page reads as it arrives. The worker holds one bus, so events
+  reach every open tab of the demo without a network hop.
+- **Client.** `apps/web/src/shared/realtime/` opens the stream with `fetch` (not `EventSource`,
+  which cannot send `Authorization`). It reconnects with exponential backoff and jitter (1 s to
+  30 s) and stops on 401. Events invalidate TanStack Query keys through a registry that features
+  extend (`features/tickets/live.ts`). After a reconnect, the client refetches everything, because
+  events are not replayed.
+
+**Scale-out.** The bus is process-local. Running several server instances needs a shared bus:
+a `LISTEN/NOTIFY` adapter behind the same `EventPublisher` and `EventSubscriber` ports. Only the
+composition root changes.
+
 ### Time, ids, randomness
 
 Never call `new Date()`, `crypto.randomUUID()` or `Math.random()` in domain or application
