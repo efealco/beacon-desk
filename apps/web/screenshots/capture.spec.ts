@@ -87,9 +87,11 @@ test.describe('stills', () => {
     await signInAs(page, /Sam Rivera/)
     await page.getByRole('link', { name: 'Knowledge base' }).click()
     await page.getByLabel('Search articles').fill('refund')
-    await expect(
-      page.getByRole('list', { name: 'Articles' }).getByRole('link').first(),
-    ).toBeVisible()
+    // The search is debounced: wait for the ranked results, not the unfiltered list.
+    await expect(page).toHaveURL(/[?&]q=refund\b/)
+    await expect(page.getByRole('list', { name: 'Articles' }).getByRole('link').first()).toHaveText(
+      'Duplicate charges and how refunds work',
+    )
     await page.screenshot({ path: shot('knowledge-search.png') })
   })
 
