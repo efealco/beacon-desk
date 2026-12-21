@@ -15,6 +15,7 @@ import type { Database } from '../database'
 import { organizations } from '../schema'
 import { createRepositories } from '../unit-of-work'
 import { seedDemoArticles } from './demo-knowledge'
+import { seedDemoHistory } from './demo-history'
 import {
   DEMO_MESSAGES,
   DEMO_ORGANIZATION,
@@ -126,6 +127,7 @@ export async function seedDemoData(db: Database, deps: SeedDependencies): Promis
 
     await repos.sla.upsertPolicies(defaultSlaPolicies(organizationId, now))
     await seedDemoArticles(repos, now)
+    await seedDemoHistory(tx, now)
   })
   return true
 }

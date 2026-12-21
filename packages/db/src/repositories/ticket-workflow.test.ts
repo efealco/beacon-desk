@@ -121,7 +121,9 @@ describe('ticket workflow (PGlite)', () => {
     const mine = await app.tickets.list.execute(SAM, { assignee: 'me' })
 
     expect(unassigned.items.every((t) => t.assigneeId === null)).toBe(true)
-    expect(high.items.map((t) => t.priority)).toEqual(['high'])
+    // The demo history adds more high-priority tickets, so check every result instead of one.
+    expect(high.items.length).toBeGreaterThan(0)
+    expect(high.items.every((t) => t.priority === 'high')).toBe(true)
     // The seeded "down 40%" description matches too; the wildcard itself must not match everything.
     expect(percent.items.map((t) => t.subject)).toContain('Refund 100% of fees')
     expect(percent.items).toHaveLength(2)

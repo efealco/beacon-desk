@@ -10,6 +10,7 @@ import { FakeAi, fakeAiProvider, fastPasswordHasher } from '@beacon/application/
 import { createTestDatabase } from '../testing'
 import { DrizzleUnitOfWork } from '../unit-of-work'
 import { DEMO_PASSWORD, DEMO_PERSONAS, DEMO_TICKETS } from '../seed/demo-data'
+import { HISTORY_TICKET_COUNT } from '../seed/demo-history'
 import { seedDemoData } from '../seed/seed-demo'
 import type { Database } from '../database'
 
@@ -48,16 +49,20 @@ describe('drizzle adapters (PGlite)', () => {
       password: DEMO_PASSWORD,
     })
 
-    const first = await app().tickets.list.execute(actor, { limit: 3 })
-    const rest = await app().tickets.list.execute(actor, {
-      limit: 3,
-      cursor: first.nextCursor ?? '',
-    })
+    // Walk every page: the demo history makes the list longer than two pages.
+    const ids: string[] = []
+    let cursor: string | null = null
+    do {
+      const page = await app().tickets.list.execute(actor, {
+        limit: 7,
+        ...(cursor ? { cursor } : {}),
+      })
+      ids.push(...page.items.map((t) => t.id))
+      cursor = page.nextCursor
+    } while (cursor)
 
-    const ids = [...first.items, ...rest.items].map((t) => t.id)
-    expect(ids).toHaveLength(DEMO_TICKETS.length)
+    expect(ids).toHaveLength(DEMO_TICKETS.length + HISTORY_TICKET_COUNT)
     expect(new Set(ids).size).toBe(ids.length)
-    expect(rest.nextCursor).toBeNull()
   })
 
   it('rolls back the whole unit of work on failure', async () => {
