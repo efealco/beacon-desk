@@ -186,7 +186,7 @@ export function AboutPage() {
           <ResourceLink
             to="/api-docs"
             title="API reference"
-            description="The live OpenAPI document, rendered in the page."
+            description="Every endpoint, parameter and response, rendered in the page."
           />
           <ResourceLink
             href={ADR_URL}
