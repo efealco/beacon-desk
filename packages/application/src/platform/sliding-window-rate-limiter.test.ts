@@ -43,4 +43,14 @@ describe('SlidingWindowRateLimiter', () => {
     expect((await limiter.consume('a')).allowed).toBe(true)
     expect((await limiter.consume('b')).allowed).toBe(false)
   })
+
+  it('forgets keys whose attempts have all left the window', async () => {
+    const clock = new FixedClock(new Date('2026-01-01T00:00:00Z'))
+    const limiter = new SlidingWindowRateLimiter({ limit: 5, windowSeconds: 60, clock })
+    for (let i = 0; i < 499; i += 1) await limiter.consume(`email:${String(i)}`)
+    expect(limiter.size).toBe(499)
+    clock.advance(61_000)
+    await limiter.consume('email:fresh')
+    expect(limiter.size).toBe(1)
+  })
 })
