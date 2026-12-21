@@ -112,12 +112,23 @@ _Owner area: the `ai` module, `packages/ai`, `apps/web/src/features/ai/`._
 - **Web.** `AiSuggestionsPanel` (triage and reply cards with accept, edit-then-accept and reject), `AiKeyDialog`, and an admin usage card, on an `/ai` workbench page. The ticket page is WP-8's to place the panel on.
 - **Decisions.** [ADR 0006](adr/0006-ai-suggestions-require-approval.md) and [ADR 0008](adr/0008-ai-provider-and-failures.md).
 
-### WP-8 · Agent workspace UI ⏳
+### WP-8 · Agent workspace UI ✅
 
 - **Inbox.** Saved views (My tickets, Unassigned, Urgent, All), filters, search and keyboard navigation.
 - **Ticket detail.** Conversation, internal notes, side panel (requester, status, priority, assignee, SLA timers) and AI suggestion cards.
 - **Requester portal.** My tickets, new ticket, and knowledge-base search before submitting.
 - **Admin pages.** Knowledge base and members pages.
+
+Shipped: the inbox at `/tickets` (saved views, filters and debounced search in the URL, `j`/`k`/`Enter`/`/`/`c`
+shortcuts, skeletons and empty states); ticket detail at `/tickets/$ticketId` (timeline with visually distinct
+internal notes, Reply and Internal note composer, status, priority and assignee controls with optimistic update
+and rollback, requester and timestamps, and a `TicketDetailExtensions` slot for SLA and AI panels); requester
+"My requests" and `/requests/new` with knowledge base suggestions; knowledge base and help center at
+`/knowledge` and `/knowledge/$articleId` (safe snippets, plain-text bodies, create, edit, publish and delete for
+owners and admins, see ADR 0009); members admin at `/members`; sign-up at `/sign-up`; Jonas Weber demo persona;
+role-based navigation.
+
+Not yet done: the screenshot pass, markdown bodies, and paging beyond the first 100 tickets in the inbox.
 
 ### WP-9 · Analytics ⏳
 

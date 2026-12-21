@@ -87,6 +87,10 @@ Only the composition roots know about concrete implementations.
 | `apps/server`              | Node composition root, config, HTTP hardening, (jobs)                                     | `src/composition.ts`     |
 | `apps/web`                 | React 19, TanStack Router + Query, Tailwind v4                                            | `src/main.tsx`           |
 
+The web app's feature folders each own one area: `features/tickets` (inbox, ticket detail, new request),
+`features/knowledge` (knowledge base and help center), `features/members` (admin) and `features/auth`
+(sign-in and sign-up). The inbox keeps its state in the URL (`inbox-search.ts`), so a view can be bookmarked.
+
 Internal packages are consumed **as TypeScript source**. Every `exports` field points at
 `src/*.ts`, so there is no build step between packages. Vite, Vitest and esbuild compile them
 directly.
