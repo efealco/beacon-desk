@@ -10,6 +10,7 @@ import { FakeAi, fakeAiProvider, fastPasswordHasher } from '@beacon/application/
 import { DEMO_PASSWORD, DEMO_PERSONAS, DrizzleUnitOfWork, seedDemoData } from '@beacon/db'
 import { createTestDatabase } from '@beacon/db/testing'
 import { createApi } from './create-api'
+import { unlimitedAuth } from './testing/unlimited-auth'
 
 /** Analytics endpoint over the full stack: auth, role checks, the use case and the SQL. */
 const byRole = (role: string) => {
@@ -46,6 +47,7 @@ describe('analytics HTTP API', () => {
     api = createApi({
       runtime: 'server',
       events,
+      authRateLimit: unlimitedAuth,
       application: createApplication({
         uow: new DrizzleUnitOfWork(database.db),
         clock: systemClock,

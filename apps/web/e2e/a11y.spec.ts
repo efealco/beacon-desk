@@ -87,7 +87,7 @@ for (const theme of THEMES) {
       await expectNoSeriousViolations(page, 'knowledge article')
     })
 
-    test('members, SLA settings and audit log (owner)', async ({ page }) => {
+    test('members, SLA settings, audit log and analytics (owner)', async ({ page }) => {
       await signInAs(page, /Ada Park/)
       await page.getByRole('link', { name: 'Members' }).click()
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
@@ -100,6 +100,11 @@ for (const theme of THEMES) {
       await page.getByRole('link', { name: 'Audit log' }).click()
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
       await expectNoSeriousViolations(page, 'audit log')
+
+      await page.getByRole('link', { name: 'Analytics' }).click()
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+      await expect(page.getByRole('img', { name: /tickets created/i }).first()).toBeVisible()
+      await expectNoSeriousViolations(page, 'analytics')
     })
 
     test('AI assistant (agent)', async ({ page }) => {
