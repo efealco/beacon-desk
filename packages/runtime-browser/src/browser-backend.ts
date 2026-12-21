@@ -2,7 +2,9 @@ import { IdbFs, type PGliteOptions } from '@electric-sql/pglite'
 import {
   createApplication,
   InMemoryEventBus,
+  InMemoryJobQueue,
   randomIdGenerator,
+  registerSlaJobs,
   systemClock,
   WebCryptoPasswordHasher,
   webCryptoSessionTokens,
@@ -27,6 +29,8 @@ export interface BrowserBackendOptions {
    * PGlite cannot locate them through `import.meta.url`. Omit in Node.
    */
   readonly assets?: PgliteAssetUrls
+  /** How often `sla.scan` runs while the worker is alive. Defaults to 60 seconds. */
+  readonly slaScanIntervalMs?: number
 }
 
 export interface BrowserBackend {
@@ -55,19 +59,28 @@ export function createBrowserBackend(options: BrowserBackendOptions): BrowserBac
     const passwords = new WebCryptoPasswordHasher()
     await seedDemoData(db, { passwords, clock: systemClock })
 
-    const api = createApi({
-      runtime: 'browser',
+    const application = createApplication({
+      uow: new DrizzleUnitOfWork(db),
+      clock: systemClock,
+      ids: randomIdGenerator,
       events,
-      application: createApplication({
-        uow: new DrizzleUnitOfWork(db),
-        clock: systemClock,
-        ids: randomIdGenerator,
-        events,
-        passwords,
-        sessionTokens: webCryptoSessionTokens,
-      }),
+      passwords,
+      sessionTokens: webCryptoSessionTokens,
     })
-    return { api, close: () => client.close() }
+    const api = createApi({ runtime: 'browser', events, application })
+
+    // In-memory scheduler: jobs run only while this worker is alive, and boot re-arms them.
+    const jobs = new InMemoryJobQueue()
+    await registerSlaJobs(jobs, application.sla, options.slaScanIntervalMs ?? 60_000)
+    await jobs.start()
+
+    return {
+      api,
+      close: async () => {
+        await jobs.stop()
+        await client.close()
+      },
+    }
   }
 
   return {

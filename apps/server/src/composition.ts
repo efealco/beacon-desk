@@ -9,7 +9,9 @@ import {
 import { createApi } from '@beacon/api'
 import { DrizzleUnitOfWork, migrate, seedDemoData } from '@beacon/db'
 import { createNodePostgresDatabase } from '@beacon/db/node-postgres'
+import { registerSlaJobs } from '@beacon/application'
 import type { Config } from './config'
+import { PgBossJobQueue } from './jobs/pg-boss-job-queue'
 
 /**
  * Composition root of the Node runtime: the only place that picks concrete adapters.
@@ -36,9 +38,16 @@ export async function compose(config: Config) {
     sessionTokens: webCryptoSessionTokens,
   })
 
+  const jobs = new PgBossJobQueue(config.DATABASE_URL)
+  await registerSlaJobs(jobs, application.sla, config.SLA_SCAN_INTERVAL_SECONDS * 1000)
+  await jobs.start()
+
   return {
     api: createApi({ application, runtime: 'server', events }),
     events,
-    dispose: () => pool.end(),
+    dispose: async () => {
+      await jobs.stop()
+      await pool.end()
+    },
   }
 }

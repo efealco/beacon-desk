@@ -10,6 +10,14 @@ const ConfigSchema = z.object({
   CORS_ORIGINS: z.string().default('http://localhost:5173'),
   /** Insert the demo workspace on start-up when the database is empty. */
   SEED_DEMO_DATA: z.stringbool().default(false),
+  /** How often `sla.scan` runs. Whole minutes on the server (cron), at most 59 minutes. */
+  SLA_SCAN_INTERVAL_SECONDS: z.coerce
+    .number()
+    .int()
+    .min(60)
+    .max(3540)
+    .refine((seconds) => seconds % 60 === 0, 'must be a whole number of minutes')
+    .default(60),
   /** Optional. Without it, AI features run in deterministic demo mode. Never logged. */
   ANTHROPIC_API_KEY: z.string().optional(),
 })
