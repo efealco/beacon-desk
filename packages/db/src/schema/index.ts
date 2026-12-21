@@ -2,3 +2,4 @@
 export * from './identity'
 export * from './tickets'
 export * from './knowledge'
+export * from './sla'

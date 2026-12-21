@@ -52,5 +52,16 @@ export const migrations: readonly Migration[] = [
       "CREATE INDEX \"knowledge_articles_org_created_idx\" ON \"knowledge_articles\" USING btree (\"organization_id\",\"created_at\" DESC NULLS LAST,\"id\" DESC NULLS LAST);",
       "CREATE INDEX \"knowledge_articles_search_idx\" ON \"knowledge_articles\" USING gin (\"search_vector\");"
     ]
+  },
+  {
+    "tag": "0004_common_power_pack",
+    "statements": [
+      "CREATE TABLE \"sla_notifications\" (\n\t\"organization_id\" uuid NOT NULL,\n\t\"ticket_id\" uuid NOT NULL,\n\t\"target\" text NOT NULL,\n\t\"level\" text NOT NULL,\n\t\"notified_at\" timestamp with time zone NOT NULL,\n\tCONSTRAINT \"sla_notifications_ticket_id_target_level_pk\" PRIMARY KEY(\"ticket_id\",\"target\",\"level\")\n);",
+      "CREATE TABLE \"sla_policies\" (\n\t\"organization_id\" uuid NOT NULL,\n\t\"priority\" text NOT NULL,\n\t\"first_response_minutes\" integer NOT NULL,\n\t\"resolution_minutes\" integer NOT NULL,\n\t\"updated_at\" timestamp with time zone NOT NULL,\n\tCONSTRAINT \"sla_policies_organization_id_priority_pk\" PRIMARY KEY(\"organization_id\",\"priority\")\n);",
+      "ALTER TABLE \"sla_notifications\" ADD CONSTRAINT \"sla_notifications_organization_id_organizations_id_fk\" FOREIGN KEY (\"organization_id\") REFERENCES \"public\".\"organizations\"(\"id\") ON DELETE cascade ON UPDATE no action;",
+      "ALTER TABLE \"sla_notifications\" ADD CONSTRAINT \"sla_notifications_ticket_id_tickets_id_fk\" FOREIGN KEY (\"ticket_id\") REFERENCES \"public\".\"tickets\"(\"id\") ON DELETE cascade ON UPDATE no action;",
+      "ALTER TABLE \"sla_policies\" ADD CONSTRAINT \"sla_policies_organization_id_organizations_id_fk\" FOREIGN KEY (\"organization_id\") REFERENCES \"public\".\"organizations\"(\"id\") ON DELETE cascade ON UPDATE no action;",
+      "CREATE INDEX \"sla_notifications_org_idx\" ON \"sla_notifications\" USING btree (\"organization_id\");"
+    ]
   }
 ]

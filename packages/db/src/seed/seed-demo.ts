@@ -5,6 +5,7 @@ import {
   asTicketMessageId,
   asUserId,
   isStaff,
+  defaultSlaPolicies,
   openTicket,
   writeMessage,
   type Role,
@@ -123,6 +124,7 @@ export async function seedDemoData(db: Database, deps: SeedDependencies): Promis
       )
     }
 
+    await repos.sla.upsertPolicies(defaultSlaPolicies(organizationId, now))
     await seedDemoArticles(repos, now)
   })
   return true

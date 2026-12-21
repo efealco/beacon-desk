@@ -9,6 +9,7 @@ import {
 import { DrizzleTicketMessageRepository } from './repositories/ticket-message-repository'
 import { DrizzleTicketRepository } from './repositories/ticket-repository'
 import { DrizzleKnowledgeArticleRepository } from './repositories/knowledge-article-repository'
+import { DrizzleSlaRepository } from './repositories/sla-repository'
 
 /** Binds every repository to one executor (the root db or a transaction). */
 export function createRepositories(db: Database): Repositories {
@@ -20,6 +21,7 @@ export function createRepositories(db: Database): Repositories {
     tickets: new DrizzleTicketRepository(db),
     ticketMessages: new DrizzleTicketMessageRepository(db),
     knowledge: new DrizzleKnowledgeArticleRepository(db),
+    sla: new DrizzleSlaRepository(db),
   }
 }
 
