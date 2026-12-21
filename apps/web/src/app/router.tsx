@@ -7,6 +7,7 @@ import {
   redirect,
 } from '@tanstack/react-router'
 import { AboutPage } from '../features/about/AboutPage'
+import { AiPage } from '../features/ai/AiPage'
 import { SignInPage } from '../features/auth/SignInPage'
 import { TicketsPage } from '../features/tickets/TicketsPage'
 import { SlaSettingsPage } from '../features/sla/SlaSettingsPage'
@@ -83,11 +84,17 @@ const slaSettingsRoute = createRoute({
   component: SlaSettingsPage,
 })
 
+const aiRoute = createRoute({
+  getParentRoute: () => authenticatedRoute,
+  path: '/ai',
+  component: AiPage,
+})
+
 const routeTree = rootRoute.addChildren([
   signInRoute,
   appRoute.addChildren([
     aboutRoute,
-    authenticatedRoute.addChildren([indexRoute, ticketsRoute, slaSettingsRoute]),
+    authenticatedRoute.addChildren([indexRoute, ticketsRoute, slaSettingsRoute, aiRoute]),
   ]),
 ])
 

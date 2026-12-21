@@ -1,6 +1,7 @@
 // Features register which query keys their realtime events invalidate.
 import '../features/tickets/live'
 import '../features/sla/live'
+import '../features/ai/live'
 import { Link, Outlet } from '@tanstack/react-router'
 import { useState, type ReactNode } from 'react'
 import { useCurrentUser } from '../features/auth/session'
@@ -11,6 +12,7 @@ import {
   Dialog,
   Button,
   MenuIcon,
+  SparklesIcon,
   TicketIcon,
   cn,
 } from '../shared/ui'
@@ -24,6 +26,7 @@ import { SlaAlerts } from '../features/sla'
 /** Primary navigation. Add an entry here when a feature gets a page (see the recipe in CONVENTIONS.md). */
 const NAV_ITEMS = [
   { to: '/tickets', label: 'Tickets', icon: <TicketIcon className="size-4" /> },
+  { to: '/ai', label: 'AI assistant', icon: <SparklesIcon className="size-4" /> },
   { to: '/about', label: 'How it works', icon: <BookOpenIcon className="size-4" /> },
 ] as const
 

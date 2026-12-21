@@ -79,3 +79,10 @@ export const ClockIcon = icon(
     <path d="M12 7v5l3 2" />
   </>,
 )
+
+export const SparklesIcon = icon(
+  <>
+    <path d="M12 3l1.8 4.6L18.5 9.5l-4.7 1.9L12 16l-1.8-4.6L5.5 9.5l4.7-1.9L12 3z" />
+    <path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15z" />
+  </>,
+)
