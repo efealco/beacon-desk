@@ -19,6 +19,8 @@ export interface ParseRequest<Schema extends z.ZodType> {
 export interface ParseResponse {
   readonly parsed: unknown
   readonly stopReason: string | null
+  /** From `stop_details.category` on a refusal, e.g. `cyber`. Safe to log; never contains input text. */
+  readonly refusalCategory?: string | null
   readonly usage: {
     readonly input_tokens: number
     readonly output_tokens: number
@@ -50,6 +52,7 @@ export function anthropicParser(client: Anthropic): ClaudeParser {
     return {
       parsed: response.parsed_output,
       stopReason: response.stop_reason,
+      refusalCategory: response.stop_details?.category ?? null,
       usage: response.usage,
     }
   }
