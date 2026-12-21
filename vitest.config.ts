@@ -6,6 +6,10 @@ import { defineConfig } from 'vitest/config'
  */
 export default defineConfig({
   test: {
+    // PGlite-backed suites boot a WASM Postgres per file; under parallel load that can
+    // exceed the 10 s default hook timeout.
+    hookTimeout: 60_000,
+    testTimeout: 30_000,
     projects: ['packages/*', 'apps/server', 'apps/web'],
   },
 })

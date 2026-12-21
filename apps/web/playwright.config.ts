@@ -14,6 +14,9 @@ const executablePath = !process.env.CI && existsSync(LOCAL_CHROMIUM) ? LOCAL_CHR
 export default defineConfig({
   testDir: 'e2e',
   timeout: 60_000,
+  // The first request cold-boots Postgres (WASM) and hashes a password with 600k PBKDF2
+  // iterations; on a busy CI machine that alone can take several seconds.
+  expect: { timeout: 20_000 },
   fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),
   retries: process.env.CI ? 1 : 0,
