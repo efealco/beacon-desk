@@ -42,7 +42,7 @@ export function SignUpPage() {
   }
 
   return (
-    <div className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-8 px-6 py-12">
+    <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-8 px-6 py-12">
       <Brand />
       <Card className="space-y-6 p-6">
         <div className="space-y-1">
@@ -102,6 +102,6 @@ export function SignUpPage() {
           Sign in
         </Link>
       </p>
-    </div>
+    </main>
   )
 }

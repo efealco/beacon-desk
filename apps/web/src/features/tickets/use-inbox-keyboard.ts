@@ -11,6 +11,8 @@ interface KeyContext {
   readonly modifier: boolean
   /** True when the key event came from a text field, select or editable region. */
   readonly fromEditable: boolean
+  /** True when focus is on a link or button, which keep their own Enter behaviour. */
+  readonly fromControl?: boolean
   readonly activeIndex: number
   readonly count: number
 }
@@ -27,6 +29,7 @@ export function resolveInboxKey(context: KeyContext): InboxKeyAction | null {
       if (last < 0) return null
       return { type: 'move', index: Math.max(context.activeIndex - 1, 0) }
     case 'Enter':
+      if (context.fromControl) return null
       return last >= 0 && context.activeIndex >= 0 ? { type: 'open' } : null
     case '/':
       return { type: 'focus-search' }
@@ -35,6 +38,10 @@ export function resolveInboxKey(context: KeyContext): InboxKeyAction | null {
     default:
       return null
   }
+}
+
+function isControl(target: EventTarget | null): boolean {
+  return target instanceof HTMLElement && ['A', 'BUTTON'].includes(target.tagName)
 }
 
 function isEditable(target: EventTarget | null): boolean {
@@ -66,6 +73,7 @@ export function useInboxKeyboard({
         key: event.key,
         modifier: event.metaKey || event.ctrlKey || event.altKey,
         fromEditable: isEditable(event.target),
+        fromControl: isControl(event.target),
         activeIndex,
         count,
       })

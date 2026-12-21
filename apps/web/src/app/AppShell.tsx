@@ -99,6 +99,11 @@ export function AppShell() {
       <SlaAlerts />
       <a
         href="#main"
+        onClick={(event) => {
+          // The router owns navigation, so move focus explicitly; the href stays as a fallback.
+          event.preventDefault()
+          document.getElementById('main')?.focus()
+        }}
         className="sr-only z-50 rounded-md bg-surface px-3 py-2 text-sm font-medium shadow-overlay focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
       >
         Skip to content

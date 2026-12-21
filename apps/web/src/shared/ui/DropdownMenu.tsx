@@ -22,8 +22,11 @@ export interface MenuItem {
 export type MenuEntry = MenuItem | 'separator'
 
 export interface DropdownMenuProps {
-  /** Accessible name of the trigger and the menu. */
-  readonly label: string
+  /**
+   * Accessible name of the trigger and the menu. Leave it out when the trigger's visible
+   * content already names it (axe flags a label that hides visible text).
+   */
+  readonly label?: string
   readonly trigger: ReactNode
   readonly items: readonly MenuEntry[]
   /** Horizontal edge the menu aligns to. */
@@ -55,6 +58,7 @@ export function DropdownMenu({
   const triggerRef = useRef<HTMLButtonElement>(null)
   const itemRefs = useRef<(HTMLButtonElement | null)[]>([])
   const menuId = useId()
+  const triggerId = useId()
 
   const close = useCallback((restoreFocus: boolean) => {
     setOpen(false)
@@ -113,6 +117,7 @@ export function DropdownMenu({
     <span ref={wrapperRef} className={cn('relative inline-flex', className)}>
       <button
         ref={triggerRef}
+        id={triggerId}
         type="button"
         aria-label={label}
         aria-haspopup="menu"
@@ -134,6 +139,7 @@ export function DropdownMenu({
           id={menuId}
           role="menu"
           aria-label={label}
+          aria-labelledby={label ? undefined : triggerId}
           onKeyDown={onMenuKeyDown}
           className={cn(
             'absolute z-50 min-w-56 rounded-xl border border-border bg-surface p-1 shadow-overlay animate-rise-in',

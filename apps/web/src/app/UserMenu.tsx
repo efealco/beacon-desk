@@ -51,12 +51,14 @@ export function UserMenu({
         <ChevronDownIcon className="size-4 text-fg-subtle" />
       </span>
     ) : (
-      <Avatar name={name} size="md" />
+      <>
+        <span className="sr-only">Account menu for {name}</span>
+        <Avatar name={name} size="md" />
+      </>
     )
 
   return (
     <DropdownMenu
-      label="Account menu"
       align={variant === 'row' ? 'start' : 'end'}
       side={side}
       trigger={trigger}
