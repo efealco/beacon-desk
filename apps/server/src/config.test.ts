@@ -6,6 +6,7 @@ describe('loadConfig', () => {
     expect(loadConfig({ DATABASE_URL: 'postgres://x' })).toMatchObject({
       PORT: 8787,
       SEED_DEMO_DATA: false,
+      TRUST_PROXY: false,
     })
   })
 

@@ -18,6 +18,11 @@ const ConfigSchema = z.object({
     .max(3540)
     .refine((seconds) => seconds % 60 === 0, 'must be a whole number of minutes')
     .default(60),
+  /**
+   * Trust the first `X-Forwarded-For` address as the client IP. Enable only behind a proxy
+   * that overwrites that header; otherwise clients could pick their own rate-limit key.
+   */
+  TRUST_PROXY: z.stringbool().default(false),
   /** Optional. Without it, AI features run in deterministic demo mode. Never logged. */
   ANTHROPIC_API_KEY: z.string().optional(),
 })

@@ -9,6 +9,8 @@ import {
   systemClock,
   WebCryptoPasswordHasher,
   webCryptoSessionTokens,
+  NoOpRateLimiter,
+  startAuditRecorder,
 } from '@beacon/application'
 import { createApi } from '@beacon/api'
 import { DrizzleUnitOfWork, migrate, seedDemoData } from '@beacon/db'
@@ -78,7 +80,18 @@ export function createBrowserBackend(options: BrowserBackendOptions): BrowserBac
     })
     // One subscription per booted database: close() removes it, so a reset cannot double-triage.
     const stopAutoTriage = startAutoTriage(application, events)
-    const api = createApi({ runtime: 'browser', events, application })
+    const stopAuditRecorder = startAuditRecorder(application, events)
+    // The worker is a single visitor's own demo: sign-in limits would only protect them from themselves.
+    const api = createApi({
+      runtime: 'browser',
+      events,
+      application,
+      authRateLimit: {
+        emailAndIp: new NoOpRateLimiter(),
+        ip: new NoOpRateLimiter(),
+        clientAddress: () => null,
+      },
+    })
 
     // In-memory scheduler: jobs run only while this worker is alive, and boot re-arms them.
     const jobs = new InMemoryJobQueue()
@@ -89,6 +102,7 @@ export function createBrowserBackend(options: BrowserBackendOptions): BrowserBac
       api,
       close: async () => {
         stopAutoTriage()
+        stopAuditRecorder()
         await jobs.stop()
         await client.close()
       },
