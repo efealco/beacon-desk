@@ -55,7 +55,7 @@ _Owner area: the `knowledge` module._
   - `DELETE /api/knowledge/articles/{id}`
 - **Seed.** About 8 realistic articles that answer the demo tickets (payments, webhooks, exports, roles…).
 
-### WP-5 · Workspace and members 🔨
+### WP-5 · Workspace and members ✅
 
 _Owner area: the `members` module and identity sign-up._
 
