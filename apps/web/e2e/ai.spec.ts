@@ -12,7 +12,9 @@ test.describe('AI assistance (demo provider)', () => {
     await page.getByRole('button', { name: /Sam Rivera/ }).click()
     await page.getByRole('link', { name: 'AI assistant' }).click()
 
-    await page.getByLabel('Ticket').selectOption({ label: TICKET })
+    await page
+      .getByRole('combobox', { name: 'Ticket', exact: true })
+      .selectOption({ label: TICKET })
     await page.getByRole('button', { name: 'Suggest triage' }).click()
 
     const triage = page.getByRole('article', { name: 'Triage suggestion' })
@@ -32,7 +34,9 @@ test.describe('AI assistance (demo provider)', () => {
     await page.goto('./')
     await page.getByRole('button', { name: /Sam Rivera/ }).click()
     await page.getByRole('link', { name: 'AI assistant' }).click()
-    await page.getByLabel('Ticket').selectOption({ label: TICKET })
+    await page
+      .getByRole('combobox', { name: 'Ticket', exact: true })
+      .selectOption({ label: TICKET })
 
     await page.getByRole('button', { name: 'Draft reply' }).click()
     const draft = page.getByRole('article', { name: 'Reply draft' })
