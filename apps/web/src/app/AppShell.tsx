@@ -1,62 +1,131 @@
-import { Link, Outlet, useNavigate } from '@tanstack/react-router'
-import { useCurrentUser, useSignOut } from '../features/auth/session'
-import { apiMode, resetDemoData } from '../runtime/backend'
-import { Badge, Button } from '../shared/ui'
+import { Link, Outlet } from '@tanstack/react-router'
+import { useState, type ReactNode } from 'react'
+import { useCurrentUser } from '../features/auth/session'
+import { Badge, BookOpenIcon, Dialog, Button, MenuIcon, TicketIcon, cn } from '../shared/ui'
+import { Brand } from './Brand'
+import { UserMenu } from './UserMenu'
 
-/** Authenticated layout: navigation, workspace identity and the page outlet. */
+/** Primary navigation. Add an entry here when a feature gets a page (see the recipe in CONVENTIONS.md). */
+const NAV_ITEMS = [
+  { to: '/tickets', label: 'Tickets', icon: <TicketIcon className="size-4" /> },
+  { to: '/about', label: 'How it works', icon: <BookOpenIcon className="size-4" /> },
+] as const
+
+/** Authenticated layout: a sidebar on desktop, a top bar and drawer on small screens. */
 export function AppShell() {
-  const me = useCurrentUser()
-  const signOut = useSignOut()
-  const navigate = useNavigate()
+  const [drawerOpen, setDrawerOpen] = useState(false)
 
   return (
-    <div className="min-h-dvh">
-      <header className="border-b border-border bg-surface/80 backdrop-blur">
-        <div className="mx-auto flex h-14 max-w-6xl items-center gap-6 px-4">
-          <Link to="/tickets" className="flex items-center gap-2 text-sm font-semibold">
-            <span
-              aria-hidden
-              className="size-2.5 rounded-full bg-accent shadow-[0_0_12px] shadow-accent"
-            />
-            Beacon Desk
-          </Link>
-          <nav className="flex items-center gap-1 text-sm">
-            <Link
-              to="/tickets"
-              className="rounded-md px-2.5 py-1.5 text-fg-muted hover:text-fg [&.active]:bg-surface-hover [&.active]:text-fg"
-            >
-              Tickets
-            </Link>
-          </nav>
-          <div className="ml-auto flex items-center gap-3 text-sm">
-            {me.data ? (
-              <span className="hidden items-center gap-2 text-fg-muted sm:flex">
-                {me.data.user.name} · {me.data.organization.name} <Badge>{me.data.role}</Badge>
-              </span>
-            ) : null}
-            {apiMode === 'browser' ? (
-              <Button
-                variant="ghost"
-                onClick={() => void resetDemoData()}
-                title="Delete the in-browser database and start over"
-              >
-                Reset demo
-              </Button>
-            ) : null}
-            <Button
-              variant="secondary"
-              onClick={() =>
-                signOut.mutate(undefined, { onSettled: () => void navigate({ to: '/sign-in' }) })
-              }
-            >
-              Sign out
-            </Button>
+    <div className="min-h-dvh lg:grid lg:grid-cols-[15rem_minmax(0,1fr)]">
+      <a
+        href="#main"
+        className="sr-only z-50 rounded-md bg-surface px-3 py-2 text-sm font-medium shadow-overlay focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
+      >
+        Skip to content
+      </a>
+
+      <aside className="sticky top-0 hidden h-dvh border-r border-border bg-surface lg:flex">
+        <SidebarContent />
+      </aside>
+
+      <div className="flex min-w-0 flex-col">
+        <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-border bg-surface/80 px-3 backdrop-blur-md lg:hidden">
+          <Button
+            variant="ghost"
+            aria-label="Open navigation"
+            onClick={() => setDrawerOpen(true)}
+            className="size-9 p-0"
+          >
+            <MenuIcon className="size-5" />
+          </Button>
+          <Brand />
+          <div className="ml-auto">
+            <UserMenu />
           </div>
-        </div>
-      </header>
-      <main className="mx-auto max-w-6xl px-4 py-8">
-        <Outlet />
-      </main>
+        </header>
+
+        <main
+          id="main"
+          tabIndex={-1}
+          className="mx-auto w-full max-w-5xl flex-1 px-4 py-8 focus:outline-none sm:px-8"
+        >
+          <Outlet />
+        </main>
+      </div>
+
+      <Dialog
+        open={drawerOpen}
+        onClose={() => setDrawerOpen(false)}
+        title="Navigation"
+        placement="start"
+      >
+        <SidebarContent onNavigate={() => setDrawerOpen(false)} showBrand={false} />
+      </Dialog>
     </div>
+  )
+}
+
+function SidebarContent({
+  onNavigate,
+  showBrand = true,
+}: {
+  onNavigate?: () => void
+  showBrand?: boolean
+}) {
+  const me = useCurrentUser()
+  return (
+    <div className="flex w-full flex-col gap-6 p-4">
+      {showBrand ? (
+        <div className="px-1 pt-1">
+          <Brand />
+        </div>
+      ) : null}
+
+      <nav aria-label="Primary" className="flex flex-col gap-1">
+        {NAV_ITEMS.map((item) => (
+          <NavLink key={item.to} to={item.to} onNavigate={onNavigate} icon={item.icon}>
+            {item.label}
+          </NavLink>
+        ))}
+      </nav>
+
+      <div className="mt-auto space-y-3 border-t border-border pt-4">
+        {me.data ? (
+          <div className="flex items-center justify-between gap-2 px-2.5 text-xs text-fg-muted">
+            <span className="min-w-0 truncate font-medium text-fg">
+              {me.data.organization.name}
+            </span>
+            <Badge>{me.data.role}</Badge>
+          </div>
+        ) : null}
+        <UserMenu side="top" variant="row" />
+      </div>
+    </div>
+  )
+}
+
+function NavLink({
+  to,
+  icon,
+  children,
+  onNavigate,
+}: {
+  to: string
+  icon: ReactNode
+  children: ReactNode
+  onNavigate?: () => void
+}) {
+  return (
+    <Link
+      to={to}
+      onClick={onNavigate}
+      className={cn(
+        'flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm font-medium text-fg-muted transition-colors',
+        'hover:bg-surface-hover hover:text-fg [&.active]:bg-accent-subtle [&.active]:text-accent',
+      )}
+    >
+      {icon}
+      {children}
+    </Link>
   )
 }

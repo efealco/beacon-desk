@@ -6,11 +6,14 @@ import {
   Outlet,
   redirect,
 } from '@tanstack/react-router'
+import { AboutPage } from '../features/about/AboutPage'
 import { SignInPage } from '../features/auth/SignInPage'
 import { TicketsPage } from '../features/tickets/TicketsPage'
 import { BASE_PATH } from '../runtime/backend'
 import { sessionStore } from '../shared/auth/session-store'
-import { AppShell } from './AppShell'
+import { AppLayout } from './AppLayout'
+import { NotFoundPage } from './NotFoundPage'
+import { RootErrorPage } from './RootErrorPage'
 
 /**
  * Route tree (code-based). Each feature contributes page components; routes are wired
@@ -20,7 +23,11 @@ export interface RouterContext {
   readonly queryClient: QueryClient
 }
 
-const rootRoute = createRootRouteWithContext<RouterContext>()({ component: Outlet })
+const rootRoute = createRootRouteWithContext<RouterContext>()({
+  component: Outlet,
+  notFoundComponent: NotFoundPage,
+  errorComponent: RootErrorPage,
+})
 
 const signInRoute = createRoute({
   getParentRoute: () => rootRoute,
@@ -31,14 +38,28 @@ const signInRoute = createRoute({
   component: SignInPage,
 })
 
+/** Pathless layout: the app shell when signed in, the public frame when not. */
+const appRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  id: 'app',
+  component: AppLayout,
+})
+
+/** Reachable with or without a session. */
+const aboutRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/about',
+  component: AboutPage,
+})
+
 /** Pathless layout route: everything below requires a session. */
 const authenticatedRoute = createRoute({
-  getParentRoute: () => rootRoute,
+  getParentRoute: () => appRoute,
   id: 'authenticated',
   beforeLoad: () => {
     if (!sessionStore.getToken()) throw redirect({ to: '/sign-in' })
   },
-  component: AppShell,
+  component: Outlet,
 })
 
 const indexRoute = createRoute({
@@ -57,7 +78,7 @@ const ticketsRoute = createRoute({
 
 const routeTree = rootRoute.addChildren([
   signInRoute,
-  authenticatedRoute.addChildren([indexRoute, ticketsRoute]),
+  appRoute.addChildren([aboutRoute, authenticatedRoute.addChildren([indexRoute, ticketsRoute])]),
 ])
 
 export function createAppRouter(queryClient: QueryClient) {

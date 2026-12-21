@@ -76,7 +76,7 @@ _Owner area: `api/src/routes/events.ts`, `web/src/shared/realtime/`._
 - **Wiring.** `createApi` receives an `EventSubscriber`, and both composition roots pass their bus.
 - **Web hook.** `useLiveUpdates()` reads the stream with `fetch` (so it can send the `Authorization` header), reconnects with backoff, and invalidates TanStack Query keys through an event→keys registry that features extend.
 
-### WP-7 · Frontend foundation 🔨
+### WP-7 · Frontend foundation ✅
 
 _Owner area: `apps/web/src/shared/ui/`, `app/AppShell.tsx`, `styles.css`, `features/about/`._
 

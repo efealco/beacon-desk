@@ -2,7 +2,13 @@ import { useState, type FormEvent } from 'react'
 import { Button, TextAreaField, TextField } from '../../shared/ui'
 import { useCreateTicket } from './api'
 
-export function CreateTicketForm({ onCreated }: { onCreated?: () => void }) {
+export function CreateTicketForm({
+  onCreated,
+  onCancel,
+}: {
+  onCreated?: () => void
+  onCancel?: () => void
+}) {
   const create = useCreateTicket()
   const [subject, setSubject] = useState('')
   const [description, setDescription] = useState('')
@@ -22,7 +28,7 @@ export function CreateTicketForm({ onCreated }: { onCreated?: () => void }) {
   }
 
   return (
-    <form onSubmit={onSubmit} aria-label="New ticket" className="space-y-4">
+    <form onSubmit={onSubmit} aria-label="New ticket" className="space-y-5">
       <TextField
         label="Subject"
         required
@@ -38,13 +44,20 @@ export function CreateTicketForm({ onCreated }: { onCreated?: () => void }) {
         onChange={(e) => setDescription(e.target.value)}
       />
       {create.error ? (
-        <p role="alert" className="text-sm text-danger">
+        <p role="alert" className="rounded-lg bg-danger/10 px-3 py-2 text-sm text-danger">
           {create.error.message}
         </p>
       ) : null}
-      <Button type="submit" disabled={create.isPending}>
-        {create.isPending ? 'Creating…' : 'Create ticket'}
-      </Button>
+      <div className="flex justify-end gap-2 pt-1">
+        {onCancel ? (
+          <Button variant="secondary" onClick={onCancel}>
+            Cancel
+          </Button>
+        ) : null}
+        <Button type="submit" disabled={create.isPending}>
+          {create.isPending ? 'Creating…' : 'Create ticket'}
+        </Button>
+      </div>
     </form>
   )
 }

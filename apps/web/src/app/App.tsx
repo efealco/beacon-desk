@@ -3,6 +3,7 @@ import { RouterProvider } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
 import { isApiError } from '../shared/api/api-error'
 import { sessionStore } from '../shared/auth/session-store'
+import { ToastProvider } from '../shared/ui'
 import { createAppRouter } from './router'
 
 function createQueryClient() {
@@ -32,7 +33,9 @@ export function App() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <RouterProvider router={router} />
+      <ToastProvider>
+        <RouterProvider router={router} />
+      </ToastProvider>
     </QueryClientProvider>
   )
 }
