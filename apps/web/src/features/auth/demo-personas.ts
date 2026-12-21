@@ -33,4 +33,10 @@ export const DEMO_PERSONAS: readonly DemoPersona[] = [
     role: 'requester',
     blurb: 'A customer. Opens tickets and sees only their own.',
   },
+  {
+    name: 'Jonas Weber',
+    email: 'jonas@lumen.example',
+    role: 'admin',
+    blurb: 'Support operations. Manages members and the knowledge base.',
+  },
 ]

@@ -9,6 +9,12 @@ import {
 import { AboutPage } from '../features/about/AboutPage'
 import { AiPage } from '../features/ai/AiPage'
 import { SignInPage } from '../features/auth/SignInPage'
+import { SignUpPage } from '../features/auth/SignUpPage'
+import { KnowledgeListPage, ArticlePage } from '../features/knowledge/KnowledgePages'
+import { MembersPage } from '../features/members/MembersPage'
+import { parseInboxSearch } from '../features/tickets/inbox-search'
+import { NewRequestPage } from '../features/tickets/NewRequestPage'
+import { TicketDetailPage } from '../features/tickets/TicketDetailPage'
 import { TicketsPage } from '../features/tickets/TicketsPage'
 import { SlaSettingsPage } from '../features/sla/SlaSettingsPage'
 import { BASE_PATH } from '../runtime/backend'
@@ -29,6 +35,15 @@ const rootRoute = createRootRouteWithContext<RouterContext>()({
   component: Outlet,
   notFoundComponent: NotFoundPage,
   errorComponent: RootErrorPage,
+})
+
+const signUpRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/sign-up',
+  beforeLoad: () => {
+    if (sessionStore.getToken()) throw redirect({ to: '/tickets' })
+  },
+  component: SignUpPage,
 })
 
 const signInRoute = createRoute({
@@ -75,6 +90,8 @@ const indexRoute = createRoute({
 const ticketsRoute = createRoute({
   getParentRoute: () => authenticatedRoute,
   path: '/tickets',
+  // The inbox state lives in the URL: saved view, filters and search.
+  validateSearch: (raw: Record<string, unknown>) => parseInboxSearch(raw),
   component: TicketsPage,
 })
 
@@ -90,11 +107,57 @@ const aiRoute = createRoute({
   component: AiPage,
 })
 
+const ticketDetailRoute = createRoute({
+  getParentRoute: () => authenticatedRoute,
+  path: '/tickets/$ticketId',
+  component: TicketDetailPage,
+})
+
+const newRequestRoute = createRoute({
+  getParentRoute: () => authenticatedRoute,
+  path: '/requests/new',
+  component: NewRequestPage,
+})
+
+const knowledgeRoute = createRoute({
+  getParentRoute: () => authenticatedRoute,
+  path: '/knowledge',
+  validateSearch: (raw: Record<string, unknown>) => {
+    const q =
+      typeof raw.q === 'string' && raw.q.trim() !== '' ? raw.q.trim().slice(0, 200) : undefined
+    return q ? { q } : {}
+  },
+  component: KnowledgeListPage,
+})
+
+const articleRoute = createRoute({
+  getParentRoute: () => authenticatedRoute,
+  path: '/knowledge/$articleId',
+  component: ArticlePage,
+})
+
+const membersRoute = createRoute({
+  getParentRoute: () => authenticatedRoute,
+  path: '/members',
+  component: MembersPage,
+})
+
 const routeTree = rootRoute.addChildren([
   signInRoute,
+  signUpRoute,
   appRoute.addChildren([
     aboutRoute,
-    authenticatedRoute.addChildren([indexRoute, ticketsRoute, slaSettingsRoute, aiRoute]),
+    authenticatedRoute.addChildren([
+      indexRoute,
+      ticketsRoute,
+      slaSettingsRoute,
+      aiRoute,
+      ticketDetailRoute,
+      newRequestRoute,
+      knowledgeRoute,
+      articleRoute,
+      membersRoute,
+    ]),
   ]),
 ])
 

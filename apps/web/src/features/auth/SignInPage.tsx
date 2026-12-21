@@ -163,6 +163,12 @@ export function SignInPage() {
               )}
             </Button>
           </form>
+          <p className="text-center text-sm text-fg-muted">
+            New here?{' '}
+            <Link to="/sign-up" className="font-medium text-accent hover:underline">
+              Create a workspace
+            </Link>
+          </p>
         </div>
       </main>
     </div>

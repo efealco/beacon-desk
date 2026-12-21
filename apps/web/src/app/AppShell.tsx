@@ -23,12 +23,61 @@ import { useLiveUpdates } from '../shared/realtime/use-live-updates'
 import { UserMenu } from './UserMenu'
 import { SlaAlerts } from '../features/sla'
 
-/** Primary navigation. Add an entry here when a feature gets a page (see the recipe in CONVENTIONS.md). */
-const NAV_ITEMS = [
-  { to: '/tickets', label: 'Tickets', icon: <TicketIcon className="size-4" /> },
-  { to: '/ai', label: 'AI assistant', icon: <SparklesIcon className="size-4" /> },
-  { to: '/about', label: 'How it works', icon: <BookOpenIcon className="size-4" /> },
-] as const
+/** Two-person glyph for the members entry; kept local so the shared icon set stays untouched. */
+function MembersGlyph() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      className="size-4"
+      aria-hidden="true"
+    >
+      <circle cx="9" cy="8" r="3.5" />
+      <path
+        d="M2.5 20c.6-3.4 3.2-5.5 6.5-5.5s5.9 2.1 6.5 5.5M16 4.8a3.5 3.5 0 0 1 0 6.4M18.5 14.7c1.8.9 2.9 2.8 3 5.3"
+        strokeLinecap="round"
+      />
+    </svg>
+  )
+}
+
+interface NavItem {
+  readonly to: string
+  readonly label: string
+  readonly icon: ReactNode
+}
+
+const ABOUT: NavItem = {
+  to: '/about',
+  label: 'How it works',
+  icon: <BookOpenIcon className="size-4" />,
+}
+
+/**
+ * Primary navigation per role. Add an entry here when a feature gets a page (see the recipe
+ * in CONVENTIONS.md). Requesters get their own requests and the help center; staff get the inbox
+ * and the knowledge base; owners and admins also manage members.
+ */
+function navItemsFor(role: string | undefined): NavItem[] {
+  if (role === undefined) return [ABOUT]
+  if (role === 'requester') {
+    return [
+      { to: '/tickets', label: 'My requests', icon: <TicketIcon className="size-4" /> },
+      { to: '/knowledge', label: 'Help center', icon: <BookOpenIcon className="size-4" /> },
+      ABOUT,
+    ]
+  }
+  const staff: NavItem[] = [
+    { to: '/tickets', label: 'Inbox', icon: <TicketIcon className="size-4" /> },
+    { to: '/knowledge', label: 'Knowledge base', icon: <BookOpenIcon className="size-4" /> },
+  ]
+  if (role === 'owner' || role === 'admin') {
+    staff.push({ to: '/members', label: 'Members', icon: <MembersGlyph /> })
+  }
+  return [...staff, ABOUT]
+}
 
 /** Shown to owners and admins only. The settings page enforces the same rule. */
 const ADMIN_NAV_ITEMS = [
@@ -115,7 +164,7 @@ function SidebarContent({
       ) : null}
 
       <nav aria-label="Primary" className="flex flex-col gap-1">
-        {NAV_ITEMS.map((item) => (
+        {navItemsFor(me.data?.role).map((item) => (
           <NavLink key={item.to} to={item.to} onNavigate={onNavigate} icon={item.icon}>
             {item.label}
           </NavLink>
