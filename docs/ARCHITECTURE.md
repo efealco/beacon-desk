@@ -1,0 +1,282 @@
+# Architecture
+
+Beacon Desk is an AI-assisted, multi-tenant helpdesk. Its defining constraint: **one backend
+codebase runs in two places**.
+
+- **Server runtime.** Node.js with real PostgreSQL. Started with Docker Compose or `npm run dev:server`.
+- **Browser runtime.** A Service Worker with PGlite (PostgreSQL compiled to WebAssembly) on IndexedDB. This is what the static GitHub Pages demo uses.
+
+The demo therefore runs the real API, the real use cases and the real SQL. It is not a mock.
+The design exists to make that possible without `if (browser)` branches anywhere in the business
+logic. Read [ADR 0001](adr/0001-one-backend-two-runtimes.md) first.
+
+## Contents
+
+1. [Layers and the dependency rule](#layers-and-the-dependency-rule)
+2. [Workspaces](#workspaces)
+3. [How a request flows](#how-a-request-flows)
+4. [The two runtimes](#the-two-runtimes)
+5. [Cross-cutting concerns](#cross-cutting-concerns)
+6. [Data model](#data-model)
+7. [Testing strategy](#testing-strategy)
+8. [Folder layout](#folder-layout)
+
+## Layers and the dependency rule
+
+This is a hexagonal ("ports and adapters") architecture. Each layer is a separate workspace
+package, so the boundaries are real package boundaries and not just folder conventions.
+
+```mermaid
+flowchart TB
+  subgraph Core["Core (pure, no I/O)"]
+    domain["@beacon/domain<br/>entities, invariants, policies"]
+    application["@beacon/application<br/>use cases + ports"]
+  end
+  subgraph Adapters
+    db["@beacon/db<br/>Drizzle repositories, migrations, seed"]
+    ai["@beacon/ai<br/>Claude adapters"]
+    contracts["@beacon/contracts<br/>zod schemas + OpenAPI routes"]
+    api["@beacon/api<br/>Hono HTTP delivery"]
+  end
+  subgraph Roots["Composition roots"]
+    server["apps/server<br/>Node + PostgreSQL"]
+    rb["@beacon/runtime-browser<br/>Service Worker + PGlite"]
+  end
+  web["apps/web<br/>React SPA"]
+
+  application --> domain
+  db --> application
+  ai --> application
+  contracts --> domain
+  api --> application
+  api --> contracts
+  server --> api & db & ai
+  rb --> api & db & ai
+  web --> contracts
+  web -. "import type only" .-> api
+  web --> rb
+```
+
+**The dependency rule:** arrows point inward. `domain` depends on nothing. `application`
+depends only on `domain`. Adapters depend on the core, and the core never depends on an adapter.
+Only the composition roots know about concrete implementations.
+`npm run check:boundaries` enforces this in CI (`scripts/check-boundaries.mjs`).
+
+| Layer                                | Contains                                                                                                                 | Must not contain                                                                |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------- |
+| **domain**                           | Entity types, factories (`openTicket`), state machines, policies (`canReadTicket`), permission matrix, `AppError`        | I/O, `Date.now()`, `crypto`, `fetch`, frameworks (lint-enforced)                |
+| **application**                      | One class per use case, port interfaces, integration events, platform-neutral adapters (Web Crypto, in-memory event bus) | SQL, HTTP, React, Node-only APIs                                                |
+| **contracts**                        | zod request/response schemas and `createRoute` definitions                                                               | Logic                                                                           |
+| **db**                               | Drizzle schema, migrations, repository implementations, seed data                                                        | Business rules: they belong in the domain                                       |
+| **ai**                               | Claude adapters implementing AI ports, plus deterministic demo adapters                                                  | Prompt-independent business rules                                               |
+| **api**                              | Routers, auth middleware, presenters, error mapping                                                                      | Business logic: a handler validates, calls one use case and presents the result |
+| **apps/server**, **runtime-browser** | Wiring only: pick adapters, build `Application`, host `api.fetch`                                                        | Business logic                                                                  |
+| **apps/web**                         | UI, server-state caching, routing                                                                                        | Direct `fetch` calls outside `shared/api`                                       |
+
+## Workspaces
+
+| Workspace                  | Purpose                                                                                   | Entry                    |
+| -------------------------- | ----------------------------------------------------------------------------------------- | ------------------------ |
+| `packages/domain`          | Pure business model                                                                       | `src/index.ts`           |
+| `packages/application`     | Use cases, ports, test doubles (`@beacon/application/testing`)                            | `src/application.ts`     |
+| `packages/contracts`       | API schemas + OpenAPI                                                                     | `src/index.ts`           |
+| `packages/db`              | Postgres via Drizzle; drivers in subpaths `@beacon/db/pglite`, `@beacon/db/node-postgres` | `src/unit-of-work.ts`    |
+| `packages/ai`              | Claude integration                                                                        | `src/index.ts`           |
+| `packages/api`             | `createApi({ application, runtime })` returns a Hono app with `fetch(Request)`            | `src/create-api.ts`      |
+| `packages/runtime-browser` | `installServiceWorkerBackend(self, …)`                                                    | `src/browser-backend.ts` |
+| `apps/server`              | Node composition root, config, HTTP hardening, (jobs)                                     | `src/composition.ts`     |
+| `apps/web`                 | React 19, TanStack Router + Query, Tailwind v4                                            | `src/main.tsx`           |
+
+Internal packages are consumed **as TypeScript source**. Every `exports` field points at
+`src/*.ts`, so there is no build step between packages. Vite, Vitest and esbuild compile them
+directly.
+
+## How a request flows
+
+`POST /api/tickets` from the web app, identical in both runtimes:
+
+```mermaid
+sequenceDiagram
+  participant UI as React (features/tickets)
+  participant C as shared/api/client (Hono RPC)
+  participant H as Host (Node server or Service Worker)
+  participant API as @beacon/api router
+  participant UC as CreateTicket use case
+  participant D as domain.openTicket
+  participant UOW as DrizzleUnitOfWork
+  participant PG as Postgres / PGlite
+
+  UI->>C: useCreateTicket().mutate(body)
+  C->>H: fetch /api/tickets (Bearer token)
+  H->>API: api.fetch(request)
+  API->>API: authenticate middleware → c.var.auth
+  API->>API: zod validation (contracts) → 422 problem+json on failure
+  API->>UC: execute(actor, input)
+  UC->>UC: assertCan(actor, 'ticket:create')
+  UC->>D: openTicket(input, clock.now())
+  UC->>UOW: run(repos => repos.tickets.insert(ticket))
+  UOW->>PG: BEGIN; INSERT; COMMIT
+  UC-->>UC: events.publish(ticket.created)
+  UC-->>API: Ticket (domain)
+  API-->>C: 201 presentTicket(ticket)
+  C-->>UI: typed TicketDto
+```
+
+## The two runtimes
+
+Both composition roots build the same `Application` from the same adapters. Only the database
+driver and the host differ:
+
+| Concern    | Server (`apps/server/src/composition.ts`)               | Browser (`packages/runtime-browser/src/browser-backend.ts`)  |
+| ---------- | ------------------------------------------------------- | ------------------------------------------------------------ |
+| Host       | `@hono/node-server`                                     | `fetch` event in a Service Worker                            |
+| Database   | `pg.Pool` → PostgreSQL 17                               | PGlite (PostgreSQL in WASM) on IndexedDB                     |
+| Migrations | `migrate(db)` on start-up                               | `migrate(db)` on first request                               |
+| Seed       | When `SEED_DEMO_DATA=true`                              | Always (demo)                                                |
+| Events     | `InMemoryEventBus` (single process)                     | `InMemoryEventBus` (single worker, shared by all tabs)       |
+| AI         | Claude via `ANTHROPIC_API_KEY` env var, or demo adapter | Demo adapter, or the visitor's own key (kept in memory only) |
+| Jobs       | pg-boss (WP-2)                                          | In-memory scheduler while the worker is alive (WP-2)         |
+
+> **Keep the two composition roots in step.** A new port means a change in both files.
+> That is intentional: it is the only place where the runtimes are allowed to differ.
+
+Service Worker specifics, handled in `runtime-browser` and `apps/web/build/service-worker-plugin.ts`:
+
+- **Bundling.** The worker is a classic, self-contained script at `<base>sw.js`, built with esbuild.
+- **PGlite binaries.** `pglite.wasm`, `initdb.wasm` and `pglite.data` are served from `<base>pglite/` and compiled explicitly.
+- **Base path.** `/beacon-desk/api/x` is rebased to `/api/x` before it reaches Hono, so the API never knows its deployment path.
+- **First load.** The first visit waits for the worker to claim the page (`apps/web/src/runtime/backend.ts`). After that, cold boot is about 2–3 s and requests take about 5–20 ms.
+
+## Cross-cutting concerns
+
+### Errors
+
+- Domain and application code throw `AppError(kind, code, message, details)`. The kinds are `validation`, `unauthenticated`, `forbidden`, `not_found` and `conflict`.
+- `api/src/middleware/error-handler.ts` maps each kind to a status: 422, 401, 403, 404 and 409.
+- Error bodies are [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) problem details (`application/problem+json`).
+- `code` is stable and machine-readable (`ticket.invalid_subject`). The UI may switch on it.
+- Request validation failures are `422 request.invalid` with an `issues` list.
+- Unknown errors become a 500 with no internal detail.
+
+### Authentication and authorization
+
+- **Sessions.** Opaque 256-bit bearer tokens; only their SHA-256 is stored. Sessions last 7 days and are revoked on sign-out ([ADR 0003](adr/0003-bearer-token-sessions.md)).
+- **Passwords.** PBKDF2-SHA256 at 600k iterations via Web Crypto, so the same code runs in Node and in the worker.
+- **Actor.** The `authenticate` middleware resolves the token to an `Actor { userId, organizationId, role }`. Handlers get it with `requireActor(c)`.
+- **Role permissions.** Use cases call `assertCan(actor, 'ticket:assign')`. The matrix lives only in `domain/src/identity/permissions.ts`.
+- **Resource rules** live next to their entity, for example `canReadTicket`. A resource the actor may not see is reported as **404, never 403**, so its existence does not leak.
+
+### Multi-tenancy
+
+- Every tenant-owned table has `organization_id`.
+- Every repository method takes the organization id, and every query filters on it. There is no unscoped finder.
+- The organization comes from the session, never from the request body or URL.
+
+### Transactions and events
+
+- **Transactions.** Use cases reach repositories only through `uow.run(repos => …)`, so each use case is atomic by construction.
+- **Events.** Integration events (`AppEvent` union in `application/src/events/app-event.ts`) are published **after** the unit of work commits. They carry ids, not entities.
+- **Consumers.** Realtime updates (SSE) and background jobs subscribe to them.
+
+### Time, ids, randomness
+
+Never call `new Date()`, `crypto.randomUUID()` or `Math.random()` in domain or application
+code. Use the `Clock` and `IdGenerator` ports. This keeps tests deterministic (`FixedClock`,
+`SequentialIds`).
+
+### Pagination
+
+Keyset (cursor) pagination ordered by `(created_at DESC, id DESC)`, with matching composite
+indexes. Use `toPage`, `encodeCursor` and `decodeCursor` from `application/src/shared/pagination.ts`.
+
+### AI
+
+AI features are adapters behind ports declared by the application layer. They follow these rules:
+
+- **Human approval.** AI output is a suggestion that a human approves ([ADR 0006](adr/0006-ai-suggestions-require-approval.md)).
+- **Structured outputs.** Responses are validated with zod.
+- **Usage logging.** Every call logs its usage.
+- **Demo adapter.** A deterministic adapter makes the demo work without a key.
+
+## Data model
+
+Current tables:
+
+- `organizations`
+- `users`
+- `memberships` (organization, user, role)
+- `sessions`
+- `tickets`
+
+The [roadmap](ROADMAP.md) adds these tables:
+
+- `ticket_messages`
+- `knowledge_articles` (with a generated `tsvector` column)
+- `sla_policies`
+- `ai_suggestions`
+- `ai_usage`
+- `audit_events`
+
+The rest of the conventions:
+
+- **Migrations.** Generated by drizzle-kit (`npm run db:generate`) and inlined into `migrations.generated.ts`, so the worker can apply them without a file system.
+- **Enumerations.** Stored as `text` and typed with `$type<…>()`. The domain owns the allowed values.
+- **Timestamps.** Always `timestamptz`.
+
+## Testing strategy
+
+| Level            | Where                                   | Runs on                                                                                         | Speed                |
+| ---------------- | --------------------------------------- | ----------------------------------------------------------------------------------------------- | -------------------- |
+| Domain unit      | `packages/domain/**/*.test.ts`          | Pure functions                                                                                  | ms                   |
+| Use case         | `packages/application/**/*.test.ts`     | `createTestContext()`: in-memory unit of work with real rollback, `FixedClock`, `SequentialIds` | ms                   |
+| Adapter contract | `packages/db/**/*.test.ts`              | Real SQL on in-memory PGlite (`createTestDatabase()`)                                           | ~100 ms per database |
+| HTTP             | `packages/api/**/*.test.ts`             | `api.request()` with full stack on PGlite, no network                                           | ~1 s                 |
+| Runtime          | `packages/runtime-browser/**/*.test.ts` | Browser backend in Node                                                                         | ~1 s                 |
+| Component        | `apps/web/src/**/*.test.tsx`            | jsdom + Testing Library                                                                         | ms                   |
+| E2E              | `apps/web/e2e`                          | Production build, Service Worker, Chromium                                                      | ~10 s                |
+| Server smoke     | CI `server` job                         | Built server against PostgreSQL 17                                                              | ~30 s                |
+
+## Folder layout
+
+```text
+beacon-desk/
+├─ AGENTS.md                    rules for contributors and coding agents (read first)
+├─ docs/
+│  ├─ ARCHITECTURE.md           this file
+│  ├─ CONVENTIONS.md            code style + step-by-step recipes
+│  ├─ ROADMAP.md                work packages and file ownership
+│  ├─ SHARED_CHANGES.md         log of edits to shared registration points
+│  └─ adr/                      architecture decision records
+├─ packages/
+│  ├─ domain/src/
+│  │  ├─ shared/                errors, branded ids, text rules
+│  │  ├─ identity/              roles, actor, permission matrix, user/session entities
+│  │  └─ tickets/               ticket entity, lifecycle state machine, read policy
+│  ├─ application/src/
+│  │  ├─ application.ts         module registry (createApplication)
+│  │  ├─ dependencies.ts        every port the app needs
+│  │  ├─ ports/                 clock, ids, crypto, events, unit of work
+│  │  ├─ events/                AppEvent union
+│  │  ├─ shared/                pagination
+│  │  ├─ platform/              Web-standard adapters shared by all runtimes
+│  │  ├─ identity/ tickets/     <module>/{ports.ts, <use-case>.ts, <module>-module.ts, *.test.ts}
+│  │  └─ testing/               in-memory store, FixedClock, seedMember, createTestContext
+│  ├─ contracts/src/            common.ts + one file per module
+│  ├─ db/
+│  │  ├─ migrations/            drizzle-kit SQL (generated)
+│  │  └─ src/{schema,repositories,drivers,seed,testing}/
+│  ├─ ai/src/
+│  ├─ api/src/{routes,middleware,presenters}/
+│  └─ runtime-browser/src/
+└─ apps/
+   ├─ server/src/{config,composition,http,main}.ts
+   └─ web/
+      ├─ build/                 Vite plugins (service worker, SPA fallback)
+      ├─ e2e/                   Playwright
+      └─ src/
+         ├─ app/                router, providers, shell
+         ├─ runtime/            backend mode + service worker registration
+         ├─ shared/{api,auth,ui}/
+         ├─ features/<feature>/ api.ts (query hooks), pages, components
+         └─ sw.ts               service worker entry
+```

@@ -1,0 +1,28 @@
+import type { Repositories, UnitOfWork } from '@beacon/application'
+import type { Database } from './database'
+import {
+  DrizzleMembershipRepository,
+  DrizzleOrganizationRepository,
+  DrizzleSessionRepository,
+  DrizzleUserRepository,
+} from './repositories/identity-repositories'
+import { DrizzleTicketRepository } from './repositories/ticket-repository'
+
+/** Binds every repository to one executor (the root db or a transaction). */
+export function createRepositories(db: Database): Repositories {
+  return {
+    organizations: new DrizzleOrganizationRepository(db),
+    users: new DrizzleUserRepository(db),
+    memberships: new DrizzleMembershipRepository(db),
+    sessions: new DrizzleSessionRepository(db),
+    tickets: new DrizzleTicketRepository(db),
+  }
+}
+
+export class DrizzleUnitOfWork implements UnitOfWork {
+  constructor(private readonly db: Database) {}
+
+  run<T>(work: (repositories: Repositories) => Promise<T>): Promise<T> {
+    return this.db.transaction((tx) => work(createRepositories(tx)))
+  }
+}

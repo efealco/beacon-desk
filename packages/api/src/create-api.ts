@@ -1,0 +1,58 @@
+import type { Application } from '@beacon/application'
+import type { Runtime } from './env'
+import { authenticate } from './middleware/authenticate'
+import { errorHandler } from './middleware/error-handler'
+import { problem } from './problem'
+import { createRouter } from './router'
+import { authRoutes } from './routes/auth'
+import { systemRoutes } from './routes/system'
+import { ticketRoutes } from './routes/tickets'
+
+export interface ApiOptions {
+  readonly application: Application
+  readonly runtime: Runtime
+}
+
+export const API_VERSION = '0.1.0'
+
+function buildRoutes() {
+  // Chained so the full route table stays in the type (used by the typed web client).
+  return createRouter().route('/', systemRoutes).route('/', authRoutes).route('/', ticketRoutes)
+}
+
+export type ApiRoutes = ReturnType<typeof buildRoutes>
+
+/**
+ * Builds the HTTP API. Runtime-agnostic: it only needs an `Application`, and exposes a
+ * standard `fetch(Request) => Response`, so Node and the service worker host it alike.
+ * All paths are under `/api`.
+ */
+export function createApi({ application, runtime }: ApiOptions) {
+  const api = createRouter().basePath('/api')
+
+  api.use(async (c, next) => {
+    c.set('application', application)
+    c.set('runtime', runtime)
+    await next()
+  })
+  api.use(authenticate)
+
+  api.route('/', buildRoutes())
+
+  api.openAPIRegistry.registerComponent('securitySchemes', 'bearerAuth', {
+    type: 'http',
+    scheme: 'bearer',
+  })
+  api.doc31('/openapi.json', {
+    openapi: '3.1.0',
+    info: {
+      title: 'Beacon Desk API',
+      version: API_VERSION,
+      description: 'AI-assisted, multi-tenant helpdesk API. Errors use RFC 9457 problem details.',
+    },
+  })
+
+  api.notFound(() => problem(404, 'route.not_found', 'No such endpoint.'))
+  api.onError(errorHandler)
+  return api
+}

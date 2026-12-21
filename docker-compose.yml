@@ -1,0 +1,31 @@
+# Full stack on a real PostgreSQL:  docker compose up --build
+# API on http://localhost:8787/api, then run the web app with VITE_API_MODE=server.
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: beacon
+      POSTGRES_PASSWORD: beacon
+      POSTGRES_DB: beacon
+    ports: ['5432:5432']
+    volumes: ['pgdata:/var/lib/postgresql/data']
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U beacon']
+      interval: 5s
+      retries: 10
+
+  api:
+    build: .
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://beacon:beacon@postgres:5432/beacon
+      PORT: 8787
+      SEED_DEMO_DATA: 'true'
+      CORS_ORIGINS: http://localhost:5173
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+    ports: ['8787:8787']
+
+volumes:
+  pgdata:

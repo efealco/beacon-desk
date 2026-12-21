@@ -1,0 +1,22 @@
+{
+  "name": "@beacon/api",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@beacon/application": "*",
+    "@beacon/contracts": "*",
+    "@beacon/domain": "*",
+    "@hono/zod-openapi": "^1.6.5",
+    "hono": "^5.0.4"
+  },
+  "devDependencies": {
+    "@beacon/db": "*"
+  }
+}

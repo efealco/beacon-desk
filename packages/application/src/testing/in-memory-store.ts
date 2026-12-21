@@ -1,0 +1,91 @@
+import type { Membership, Organization, Session, Ticket, User } from '@beacon/domain'
+import type { Repositories, UnitOfWork } from '../ports/unit-of-work'
+import { toPage, type CursorPosition } from '../shared/pagination'
+
+/** Plain in-memory tables. Add a map when a module adds a repository. */
+export interface InMemoryTables {
+  organizations: Map<string, Organization>
+  users: Map<string, User>
+  memberships: Map<string, Membership>
+  sessions: Map<string, Session>
+  tickets: Map<string, Ticket>
+}
+
+export const emptyTables = (): InMemoryTables => ({
+  organizations: new Map(),
+  users: new Map(),
+  memberships: new Map(),
+  sessions: new Map(),
+  tickets: new Map(),
+})
+
+const membershipKey = (organizationId: string, userId: string) => `${organizationId}:${userId}`
+const newestFirst = (a: Ticket, b: Ticket) =>
+  b.createdAt.getTime() - a.createdAt.getTime() || b.id.localeCompare(a.id)
+/** True when `row` sorts strictly after the cursor in newest-first order. */
+const isPastCursor = (row: Ticket, cursor: CursorPosition) =>
+  row.createdAt.getTime() < cursor.createdAt.getTime() ||
+  (row.createdAt.getTime() === cursor.createdAt.getTime() && row.id < cursor.id)
+
+function repositoriesFor(t: InMemoryTables): Repositories {
+  return {
+    organizations: {
+      findById: async (id) => t.organizations.get(id) ?? null,
+      insert: async (o) => void t.organizations.set(o.id, o),
+    },
+    users: {
+      findById: async (id) => t.users.get(id) ?? null,
+      findByEmail: async (email) => [...t.users.values()].find((u) => u.email === email) ?? null,
+      insert: async (u) => void t.users.set(u.id, u),
+    },
+    memberships: {
+      find: async (o, u) => t.memberships.get(membershipKey(o, u)) ?? null,
+      listForUser: async (u) =>
+        [...t.memberships.values()]
+          .filter((m) => m.userId === u)
+          .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime()),
+      insert: async (m) => void t.memberships.set(membershipKey(m.organizationId, m.userId), m),
+    },
+    sessions: {
+      findByTokenHash: async (h) => [...t.sessions.values()].find((s) => s.tokenHash === h) ?? null,
+      insert: async (s) => void t.sessions.set(s.id, s),
+      delete: async (id) => void t.sessions.delete(id),
+    },
+    tickets: {
+      findById: async (o, id) => {
+        const ticket = t.tickets.get(id)
+        return ticket?.organizationId === o ? ticket : null
+      },
+      list: async (q) => {
+        const rows = [...t.tickets.values()]
+          .filter((x) => x.organizationId === q.organizationId)
+          .filter((x) => !q.requesterId || x.requesterId === q.requesterId)
+          .filter((x) => !q.assigneeId || x.assigneeId === q.assigneeId)
+          .filter((x) => !q.status || x.status === q.status)
+          .sort(newestFirst)
+          .filter((x) => !q.after || isPastCursor(x, q.after))
+        return toPage(rows.slice(0, q.limit + 1), q.limit)
+      },
+      insert: async (x) => void t.tickets.set(x.id, x),
+      update: async (x) => void t.tickets.set(x.id, x),
+    },
+  }
+}
+
+/**
+ * A unit of work over in-memory tables with real rollback semantics: a failed `run`
+ * restores the snapshot taken before it started.
+ */
+export class InMemoryUnitOfWork implements UnitOfWork {
+  constructor(readonly tables: InMemoryTables = emptyTables()) {}
+
+  async run<T>(work: (repositories: Repositories) => Promise<T>): Promise<T> {
+    const snapshot = structuredClone(this.tables)
+    try {
+      return await work(repositoriesFor(this.tables))
+    } catch (error) {
+      Object.assign(this.tables, snapshot)
+      throw error
+    }
+  }
+}

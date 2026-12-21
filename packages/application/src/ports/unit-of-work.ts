@@ -1,0 +1,24 @@
+import type {
+  MembershipRepository,
+  OrganizationRepository,
+  SessionRepository,
+  UserRepository,
+} from '../identity/ports'
+import type { TicketRepository } from '../tickets/ports'
+
+/** Every repository, bound to one transaction. Add a field when a module adds a repository. */
+export interface Repositories {
+  readonly organizations: OrganizationRepository
+  readonly users: UserRepository
+  readonly memberships: MembershipRepository
+  readonly sessions: SessionRepository
+  readonly tickets: TicketRepository
+}
+
+/**
+ * Runs `work` in one database transaction. Use cases reach repositories only through
+ * this, so a use case is atomic by construction. Publish events after `run` resolves.
+ */
+export interface UnitOfWork {
+  run<T>(work: (repositories: Repositories) => Promise<T>): Promise<T>
+}

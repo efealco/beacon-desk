@@ -1,0 +1,136 @@
+import { IdbFs, type PGliteOptions } from '@electric-sql/pglite'
+import {
+  createApplication,
+  InMemoryEventBus,
+  randomIdGenerator,
+  systemClock,
+  WebCryptoPasswordHasher,
+  webCryptoSessionTokens,
+} from '@beacon/application'
+import { createApi } from '@beacon/api'
+import { DrizzleUnitOfWork, migrate, seedDemoData } from '@beacon/db'
+import { createPgliteDatabase } from '@beacon/db/pglite'
+
+export interface PgliteAssetUrls {
+  readonly wasm: URL
+  readonly initdbWasm: URL
+  readonly fsBundle: URL
+}
+
+export interface BrowserBackendOptions {
+  /** Path the web app is served from, with trailing slash: `/` or `/beacon-desk/`. */
+  readonly basePath: string
+  /** IndexedDB database name. Omit for an in-memory database (tests). */
+  readonly indexedDbName?: string
+  /**
+   * Where the PGlite binaries are served. Required inside a service worker, where
+   * PGlite cannot locate them through `import.meta.url`. Omit in Node.
+   */
+  readonly assets?: PgliteAssetUrls
+}
+
+export interface BrowserBackend {
+  /** True for requests this backend should answer (`<basePath>api/...`). */
+  handles(url: URL): boolean
+  fetch(request: Request): Promise<Response>
+  /** Closes the database and deletes its IndexedDB storage; the next request re-seeds. */
+  reset(): Promise<void>
+}
+
+/**
+ * The composition root of the in-browser runtime: the same API, use cases and SQL as
+ * the Node server, on embedded Postgres persisted to IndexedDB. Boots lazily on the
+ * first request and is reused afterwards.
+ */
+export function createBrowserBackend(options: BrowserBackendOptions): BrowserBackend {
+  const apiPrefix = `${options.basePath}api/`
+  let booting: Promise<Booted> | null = null
+
+  const boot = async (): Promise<Booted> => {
+    const { db, client } = await createPgliteDatabase(await pgliteOptions(options))
+    await migrate(db)
+
+    const passwords = new WebCryptoPasswordHasher()
+    await seedDemoData(db, { passwords, clock: systemClock })
+
+    const api = createApi({
+      runtime: 'browser',
+      application: createApplication({
+        uow: new DrizzleUnitOfWork(db),
+        clock: systemClock,
+        ids: randomIdGenerator,
+        events: new InMemoryEventBus(),
+        passwords,
+        sessionTokens: webCryptoSessionTokens,
+      }),
+    })
+    return { api, close: () => client.close() }
+  }
+
+  return {
+    handles: (url) => url.pathname.startsWith(apiPrefix),
+    async fetch(request) {
+      booting ??= boot().catch((error: unknown) => {
+        booting = null // allow a retry on the next request
+        throw error
+      })
+      const { api } = await booting
+      return api.fetch(await rebase(request, options.basePath))
+    },
+    async reset() {
+      const current = booting
+      booting = null
+      if (current) await (await current).close()
+      if (options.indexedDbName) await deleteIndexedDbStorage(options.indexedDbName)
+    },
+  }
+}
+
+interface Booted {
+  readonly api: ReturnType<typeof createApi>
+  readonly close: () => Promise<void>
+}
+
+/** PGlite derives its IndexedDB name from ours, so delete every database that contains it. */
+async function deleteIndexedDbStorage(name: string): Promise<void> {
+  const databases = await indexedDB.databases()
+  await Promise.all(
+    databases
+      .map((database) => database.name)
+      .filter((dbName): dbName is string => dbName?.includes(name) ?? false)
+      .map(
+        (dbName) =>
+          new Promise<void>((resolve, reject) => {
+            const request = indexedDB.deleteDatabase(dbName)
+            request.onsuccess = () => resolve()
+            request.onerror = () => reject(request.error ?? new Error(`Could not delete ${dbName}`))
+          }),
+      ),
+  )
+}
+
+/** `/beacon-desk/api/tickets` -> `/api/tickets`, preserving method, headers and body. */
+async function rebase(request: Request, basePath: string): Promise<Request> {
+  const url = new URL(request.url)
+  url.pathname = `/${url.pathname.slice(basePath.length)}`
+  const hasBody = !['GET', 'HEAD'].includes(request.method)
+  return new Request(url, {
+    method: request.method,
+    headers: request.headers,
+    ...(hasBody ? { body: await request.arrayBuffer() } : {}),
+  })
+}
+
+async function pgliteOptions(options: BrowserBackendOptions): Promise<PGliteOptions> {
+  const storage: PGliteOptions = options.indexedDbName
+    ? { fs: new IdbFs(options.indexedDbName), relaxedDurability: true }
+    : {}
+  if (!options.assets) return storage
+
+  const [pgliteWasmModule, initdbWasmModule, fsBundle] = await Promise.all([
+    WebAssembly.compileStreaming(fetch(options.assets.wasm)),
+    WebAssembly.compileStreaming(fetch(options.assets.initdbWasm)),
+    fetch(options.assets.fsBundle).then((response) => response.blob()),
+  ])
+  return { ...storage, pgliteWasmModule, initdbWasmModule, fsBundle }
+}

@@ -1,0 +1,33 @@
+@import 'tailwindcss';
+
+/*
+ * Design tokens. Components use semantic names (bg-surface, text-fg-muted, bg-accent),
+ * never raw palette colors, so theming is a change in this file only.
+ */
+@theme {
+  --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
+
+  --color-canvas: oklch(0.985 0.003 260);
+  --color-surface: oklch(1 0 0);
+  --color-surface-raised: oklch(0.99 0.002 260);
+  --color-surface-hover: oklch(0.96 0.005 260);
+  --color-border: oklch(0.91 0.008 260);
+
+  --color-fg: oklch(0.22 0.02 265);
+  --color-fg-muted: oklch(0.45 0.02 265);
+  --color-fg-subtle: oklch(0.6 0.015 265);
+
+  --color-accent: oklch(0.55 0.2 275);
+  --color-accent-fg: oklch(0.99 0 0);
+
+  --color-info: oklch(0.55 0.15 245);
+  --color-success: oklch(0.55 0.14 155);
+  --color-warning: oklch(0.62 0.15 65);
+  --color-danger: oklch(0.56 0.2 25);
+}
+
+@layer base {
+  html {
+    @apply bg-canvas text-fg antialiased;
+  }
+}

@@ -1,0 +1,76 @@
+import { type QueryClient } from '@tanstack/react-query'
+import {
+  createRootRouteWithContext,
+  createRoute,
+  createRouter,
+  Outlet,
+  redirect,
+} from '@tanstack/react-router'
+import { SignInPage } from '../features/auth/SignInPage'
+import { TicketsPage } from '../features/tickets/TicketsPage'
+import { BASE_PATH } from '../runtime/backend'
+import { sessionStore } from '../shared/auth/session-store'
+import { AppShell } from './AppShell'
+
+/**
+ * Route tree (code-based). Each feature contributes page components; routes are wired
+ * here so the URL structure is visible in one file.
+ */
+export interface RouterContext {
+  readonly queryClient: QueryClient
+}
+
+const rootRoute = createRootRouteWithContext<RouterContext>()({ component: Outlet })
+
+const signInRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/sign-in',
+  beforeLoad: () => {
+    if (sessionStore.getToken()) throw redirect({ to: '/tickets' })
+  },
+  component: SignInPage,
+})
+
+/** Pathless layout route: everything below requires a session. */
+const authenticatedRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  id: 'authenticated',
+  beforeLoad: () => {
+    if (!sessionStore.getToken()) throw redirect({ to: '/sign-in' })
+  },
+  component: AppShell,
+})
+
+const indexRoute = createRoute({
+  getParentRoute: () => authenticatedRoute,
+  path: '/',
+  beforeLoad: () => {
+    throw redirect({ to: '/tickets' })
+  },
+})
+
+const ticketsRoute = createRoute({
+  getParentRoute: () => authenticatedRoute,
+  path: '/tickets',
+  component: TicketsPage,
+})
+
+const routeTree = rootRoute.addChildren([
+  signInRoute,
+  authenticatedRoute.addChildren([indexRoute, ticketsRoute]),
+])
+
+export function createAppRouter(queryClient: QueryClient) {
+  return createRouter({
+    routeTree,
+    context: { queryClient },
+    basepath: BASE_PATH,
+    defaultPreload: 'intent',
+  })
+}
+
+declare module '@tanstack/react-router' {
+  interface Register {
+    router: ReturnType<typeof createAppRouter>
+  }
+}

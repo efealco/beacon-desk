@@ -1,0 +1,40 @@
+{
+  "name": "beacon-desk",
+  "private": true,
+  "type": "module",
+  "description": "AI-assisted, multi-tenant helpdesk. One backend codebase that runs on Node + PostgreSQL in production and inside the browser (Service Worker + PGlite) for the static demo.",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "npm run dev -w @beacon/web",
+    "dev:server": "npm run dev -w @beacon/server",
+    "build": "npm run build -w @beacon/web",
+    "build:server": "npm run build -w @beacon/server",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "lint": "eslint . --max-warnings=0",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "vitest",
+    "test:run": "vitest run",
+    "test:e2e": "npm run test:e2e -w @beacon/web",
+    "check:boundaries": "node scripts/check-boundaries.mjs",
+    "db:generate": "npm run db:generate -w @beacon/db",
+    "verify": "npm run format:check && npm run lint && npm run check:boundaries && npm run typecheck && npm run test:run"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^22.20.8",
+    "eslint": "^10.17.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.15.0",
+    "prettier": "^3.10.3",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.76.0",
+    "vitest": "^5.1.2"
+  }
+}

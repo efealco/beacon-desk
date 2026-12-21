@@ -1,0 +1,134 @@
+# Roadmap and work packages
+
+Work is split into **work packages (WPs)** with explicit file ownership, so several
+contributors can work in parallel without editing the same files. WPs in the same wave are
+independent. A later wave builds on the merged result of the previous one.
+
+Status: ✅ done · 🔨 in progress · ⏳ planned
+
+## Wave 0: foundation ✅
+
+Done by the architect.
+
+- Monorepo, tooling, CI/CD, Docker.
+- Both runtimes: Node, and the Service Worker with PGlite.
+- Identity: sign-in, sessions, sign-out, current user.
+- Reference module **tickets**: create, list and get through every layer.
+- Docs and ADRs.
+
+## Wave 1: core modules (parallel)
+
+### WP-1 · Ticket workflow 🔨
+
+_Owner area: the tickets module in every layer._
+
+Features:
+
+- **Conversation.** `ticket_messages` (public reply / internal note, author, body, createdAt).
+  - Requesters post public replies only, on their own tickets.
+  - Internal notes are never visible to requesters.
+- **Ticket changes.** Change status (lifecycle), priority and assignee (assignee must be a staff member of the org).
+- **Response timestamps.** The ticket gains `firstResponseAt` (first public staff reply) and `resolvedAt`.
+- **List filters.** `assignee=me|unassigned|<id>`, `status`, `priority`, and `q` (subject/description search).
+- **Events.** `ticket.updated` and `ticket.message_added`.
+- **Endpoints**:
+  - `PATCH /api/tickets/{id}`
+  - `GET /api/tickets/{id}/messages`
+  - `POST /api/tickets/{id}/messages`
+- **Seed.** Seed conversations for the demo tickets.
+
+Files: everything named `tickets` / `ticket-*` under `packages/*/src`, plus `db/src/seed/demo-data.ts`.
+
+### WP-3 · Knowledge base 🔨
+
+_Owner area: the `knowledge` module._
+
+- **Articles.** `knowledge_articles`: title, body (markdown), status (draft/published), tags, author, timestamps.
+- **Full-text search.** PostgreSQL FTS only ([ADR 0005](adr/0005-postgres-full-text-search.md)): a generated `tsvector` column with weights (title A, tags B, body C) and a GIN index.
+  - Query with `websearch_to_tsquery`, rank with `ts_rank`, and build snippets with `ts_headline`.
+- **Permissions.** `knowledge:manage` for create, update, publish and delete. Requesters read published articles only.
+- **Endpoints**:
+  - `GET /api/knowledge/articles?q=`
+  - `GET /api/knowledge/articles/{id}`
+  - `POST /api/knowledge/articles`
+  - `PATCH /api/knowledge/articles/{id}`
+  - `DELETE /api/knowledge/articles/{id}`
+- **Seed.** About 8 realistic articles that answer the demo tickets (payments, webhooks, exports, roles…).
+
+### WP-5 · Workspace and members 🔨
+
+_Owner area: the `members` module and identity sign-up._
+
+- **Sign-up.** `POST /api/auth/sign-up` creates a user, a new organization and an owner membership, and returns a session.
+- **Members.** List members; add a member (name, email, role, initial password); change a role; remove a member.
+- **Invariants.** An organization always keeps at least one owner. Members cannot remove themselves. Only owners can create owners.
+- **Events.** `member.added`, `member.updated` and `member.removed`.
+- **Endpoints.** `/api/members` (GET, POST), `/api/members/{userId}` (PATCH, DELETE).
+
+### WP-6 · Realtime updates 🔨
+
+_Owner area: `api/src/routes/events.ts`, `web/src/shared/realtime/`._
+
+- **Stream.** `GET /api/events/stream`: Server-Sent Events of `AppEvent`s for the actor's organization.
+  - Staff only; requesters receive keep-alives only.
+  - Keep-alive comment every 15 s.
+  - Works in both runtimes, including streaming `Response`s from the Service Worker.
+- **Wiring.** `createApi` receives an `EventSubscriber`, and both composition roots pass their bus.
+- **Web hook.** `useLiveUpdates()` reads the stream with `fetch` (so it can send the `Authorization` header), reconnects with backoff, and invalidates TanStack Query keys through an event→keys registry that features extend.
+
+### WP-7 · Frontend foundation 🔨
+
+_Owner area: `apps/web/src/shared/ui/`, `app/AppShell.tsx`, `styles.css`, `features/about/`._
+
+- **Design system.** Card, Dialog, Select, Tabs, Skeleton, EmptyState, Toast, Avatar, Kbd, Tooltip and DropdownMenu.
+- **Themes.** Light and dark through semantic tokens, with a theme toggle.
+- **Shell.** A responsive app shell: sidebar navigation, workspace badge and user menu.
+- **"How this demo works" page.** Explains the in-browser backend with an architecture diagram and live stats from `/api/health`. This is the portfolio story.
+- **Boot and error screens.** A polished boot splash (cold start of PGlite), a 404 page and a global error boundary.
+
+## Wave 2: product features (after wave 1 merges)
+
+### WP-2 · SLA policies and background jobs ⏳
+
+- **Policies.** `sla_policies` per priority: first response target and resolution target, in business minutes. The defaults are seeded.
+- **SLA state.** Derived, never stored ([ADR 0004](adr/0004-derived-sla-state.md)). A pure domain function `slaStatus(ticket, policy, now)` returns `on_track | at_risk | breached` per target.
+  - The status is exposed on ticket DTOs.
+- **Job queue.** A `JobQueue` port, with pg-boss on the server and an in-memory scheduler in the Service Worker. A periodic `sla.scan` job emits `sla.at_risk` and `sla.breached` events once per ticket and target.
+- **Admin endpoint.** `/api/sla/policies` (GET, PUT).
+
+### WP-4 · AI assistance ⏳
+
+- **Ports** in `application/src/ai/`:
+  - `TicketTriager`: category, suggested priority, sentiment, one-line summary.
+  - `ReplyDrafter`: a draft grounded in knowledge-base search hits, with citations.
+- **Adapters.** Claude adapters in `@beacon/ai`, using structured outputs validated with zod (see the claude-api docs), plus deterministic demo adapters.
+- **Approval.** `ai_suggestions` with status `pending | accepted | rejected`. Accepting applies the change through the normal use case ([ADR 0006](adr/0006-ai-suggestions-require-approval.md)).
+- **Usage log.** `ai_usage` records model, tokens, latency and an estimated cost for every call.
+- **Keys.** The server reads `ANTHROPIC_API_KEY`. In the browser runtime, the visitor may paste their own key, which is kept in Service Worker memory only and never persisted.
+- **Triggers.** Triage runs as a background job on `ticket.created`. Drafting runs on demand.
+
+### WP-8 · Agent workspace UI ⏳
+
+- **Inbox.** Saved views (My tickets, Unassigned, Urgent, All), filters, search and keyboard navigation.
+- **Ticket detail.** Conversation, internal notes, side panel (requester, status, priority, assignee, SLA timers) and AI suggestion cards.
+- **Requester portal.** My tickets, new ticket, and knowledge-base search before submitting.
+- **Admin pages.** Knowledge base and members pages.
+
+### WP-9 · Analytics ⏳
+
+Owner and admin dashboard:
+
+- Ticket volume.
+- Median first response and resolution times.
+- SLA compliance.
+- Backlog by status.
+- AI suggestion acceptance rate and spend.
+
+All of it is computed with SQL aggregates behind one `analytics` module.
+
+## Wave 3: hardening and storytelling ⏳
+
+- **Audit log.** `audit_events` for every state change, viewable by admins.
+- **Sign-in rate limiting** on the server runtime.
+- **Accessibility** pass (axe in E2E) and a performance budget for the demo's first load.
+- **README** screenshots and GIF, OpenAPI reference page (Scalar) and an architecture walkthrough.

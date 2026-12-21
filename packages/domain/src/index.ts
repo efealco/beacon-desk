@@ -1,0 +1,11 @@
+// Public surface of @beacon/domain. Pure TypeScript: no I/O, no framework, no platform APIs.
+export * from './shared/errors'
+export * from './shared/ids'
+export * from './shared/text'
+export * from './identity/role'
+export * from './identity/actor'
+export * from './identity/permissions'
+export * from './identity/user'
+export * from './tickets/ticket'
+export * from './tickets/ticket-lifecycle'
+export * from './tickets/ticket-policy'
