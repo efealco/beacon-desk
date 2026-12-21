@@ -48,7 +48,6 @@ export interface TicketMessageAdded extends EventBase<'ticket.message_added'> {
   readonly visibility: TicketMessageVisibility
 }
 
-/** One member per line, so parallel work packages append without conflicts. */
 export type AppEvent =
   TicketCreated | TicketUpdated | TicketMessageAdded | MemberAdded | MemberUpdated | MemberRemoved
 
