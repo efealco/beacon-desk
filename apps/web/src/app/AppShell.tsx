@@ -2,6 +2,8 @@
 import '../features/tickets/live'
 import '../features/sla/live'
 import '../features/ai/live'
+import '../features/knowledge/live'
+import '../features/members/live'
 import { Link, Outlet } from '@tanstack/react-router'
 import { useState, type ReactNode } from 'react'
 import { useCurrentUser } from '../features/auth/session'
