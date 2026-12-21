@@ -24,6 +24,10 @@ import { RootErrorPage } from './RootErrorPage'
  * sign-in page and the inbox stay inside the initial budget (see docs/ARCHITECTURE.md).
  */
 const AboutPage = lazyRouteComponent(() => import('../features/about/AboutPage'), 'AboutPage')
+const ApiDocsPage = lazyRouteComponent(
+  () => import('../features/api-docs/ApiDocsPage'),
+  'ApiDocsPage',
+)
 const AiPage = lazyRouteComponent(() => import('../features/ai/AiPage'), 'AiPage')
 const SlaSettingsPage = lazyRouteComponent(
   () => import('../features/sla/SlaSettingsPage'),
@@ -89,6 +93,12 @@ const aboutRoute = createRoute({
   component: AboutPage,
 })
 
+/** Public API reference: the live OpenAPI document, rendered by Scalar. */
+const apiDocsRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/api-docs',
+  component: ApiDocsPage,
+})
 
 /** Pathless layout route: everything below requires a session. */
 const authenticatedRoute = createRoute({
@@ -174,6 +184,7 @@ const routeTree = rootRoute.addChildren([
   signUpRoute,
   appRoute.addChildren([
     aboutRoute,
+    apiDocsRoute,
     authenticatedRoute.addChildren([
       indexRoute,
       ticketsRoute,

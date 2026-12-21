@@ -38,3 +38,16 @@ export async function unwrap<R extends ClientResponse<unknown, number, string>>(
   if (response.status === 401) sessionStore.setToken(null)
   throw new ApiError(response.status, problem)
 }
+
+/**
+ * GET a JSON document that is not part of the typed client (for example the OpenAPI document,
+ * which the router serves outside the Hono RPC types). Throws `ApiError` on a non-2xx status.
+ */
+export async function fetchJson<T>(url: string): Promise<T> {
+  const response = await fetch(url, { headers: { accept: 'application/json' } })
+  if (!response.ok) {
+    const problem = (await response.json().catch(() => undefined)) as Problem | undefined
+    throw new ApiError(response.status, problem)
+  }
+  return (await response.json()) as T
+}

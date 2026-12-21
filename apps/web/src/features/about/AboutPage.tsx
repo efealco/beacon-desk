@@ -184,6 +184,11 @@ export function AboutPage() {
             description="Layers, dependency rule and request flow."
           />
           <ResourceLink
+            to="/api-docs"
+            title="API reference"
+            description="The live OpenAPI document, rendered in the page."
+          />
+          <ResourceLink
             href={ADR_URL}
             title="ADR 0001"
             description="Why one backend codebase runs in two runtimes."
@@ -194,28 +199,37 @@ export function AboutPage() {
   )
 }
 
-function ResourceLink({
-  href,
-  title,
-  description,
-}: {
-  href: string
-  title: string
-  description: string
-}) {
+type ResourceLinkProps = { title: string; description: string } & (
+  { href: string; to?: undefined } | { to: string; href?: undefined }
+)
+
+function ResourceLink({ href, to, title, description }: ResourceLinkProps) {
+  const className =
+    'group flex h-full flex-col gap-1.5 rounded-xl border border-border bg-surface p-4 shadow-sm transition-colors hover:border-accent/50'
+  const body = (
+    <>
+      <span className="flex items-center gap-1.5 text-sm font-semibold">
+        {title}
+        {to ? null : (
+          <ExternalLinkIcon className="size-3.5 text-fg-subtle transition-transform group-hover:-translate-y-px group-hover:translate-x-px" />
+        )}
+      </span>
+      <span className="text-xs text-fg-muted">{description}</span>
+    </>
+  )
+  if (to) {
+    return (
+      <li>
+        <Link to={to} className={className}>
+          {body}
+        </Link>
+      </li>
+    )
+  }
   return (
     <li>
-      <a
-        href={href}
-        target="_blank"
-        rel="noreferrer"
-        className="group flex h-full flex-col gap-1.5 rounded-xl border border-border bg-surface p-4 shadow-sm transition-colors hover:border-accent/50"
-      >
-        <span className="flex items-center gap-1.5 text-sm font-semibold">
-          {title}
-          <ExternalLinkIcon className="size-3.5 text-fg-subtle transition-transform group-hover:-translate-y-px group-hover:translate-x-px" />
-        </span>
-        <span className="text-xs text-fg-muted">{description}</span>
+      <a href={href} target="_blank" rel="noreferrer" className={className}>
+        {body}
       </a>
     </li>
   )
