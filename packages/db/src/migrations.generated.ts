@@ -36,5 +36,21 @@ export const migrations: readonly Migration[] = [
       "ALTER TABLE \"ticket_messages\" ADD CONSTRAINT \"ticket_messages_author_id_users_id_fk\" FOREIGN KEY (\"author_id\") REFERENCES \"public\".\"users\"(\"id\") ON DELETE no action ON UPDATE no action;",
       "CREATE INDEX \"ticket_messages_org_ticket_created_idx\" ON \"ticket_messages\" USING btree (\"organization_id\",\"ticket_id\",\"created_at\");"
     ]
+  },
+  {
+    "tag": "0002_knowledge_tags_text",
+    "statements": [
+      "-- array_to_string() is only STABLE in PostgreSQL, which generated columns reject.\n-- This IMMUTABLE wrapper lets knowledge_articles.search_vector be a stored generated column.\nCREATE OR REPLACE FUNCTION knowledge_tags_text(tags text[]) RETURNS text\n  LANGUAGE sql IMMUTABLE PARALLEL SAFE AS $$ SELECT array_to_string(tags, ' ') $$;"
+    ]
+  },
+  {
+    "tag": "0003_knowledge_articles",
+    "statements": [
+      "CREATE TABLE \"knowledge_articles\" (\n\t\"id\" uuid PRIMARY KEY NOT NULL,\n\t\"organization_id\" uuid NOT NULL,\n\t\"title\" text NOT NULL,\n\t\"body\" text NOT NULL,\n\t\"status\" text NOT NULL,\n\t\"tags\" text[] DEFAULT '{}' NOT NULL,\n\t\"author_id\" uuid NOT NULL,\n\t\"created_at\" timestamp with time zone NOT NULL,\n\t\"updated_at\" timestamp with time zone NOT NULL,\n\t\"published_at\" timestamp with time zone,\n\t\"search_vector\" \"tsvector\" GENERATED ALWAYS AS (setweight(to_tsvector('english', coalesce(title, '')), 'A') || setweight(to_tsvector('english', knowledge_tags_text(tags)), 'B') || setweight(to_tsvector('english', coalesce(body, '')), 'C')) STORED\n);",
+      "ALTER TABLE \"knowledge_articles\" ADD CONSTRAINT \"knowledge_articles_organization_id_organizations_id_fk\" FOREIGN KEY (\"organization_id\") REFERENCES \"public\".\"organizations\"(\"id\") ON DELETE cascade ON UPDATE no action;",
+      "ALTER TABLE \"knowledge_articles\" ADD CONSTRAINT \"knowledge_articles_author_id_users_id_fk\" FOREIGN KEY (\"author_id\") REFERENCES \"public\".\"users\"(\"id\") ON DELETE no action ON UPDATE no action;",
+      "CREATE INDEX \"knowledge_articles_org_created_idx\" ON \"knowledge_articles\" USING btree (\"organization_id\",\"created_at\" DESC NULLS LAST,\"id\" DESC NULLS LAST);",
+      "CREATE INDEX \"knowledge_articles_search_idx\" ON \"knowledge_articles\" USING gin (\"search_vector\");"
+    ]
   }
 ]

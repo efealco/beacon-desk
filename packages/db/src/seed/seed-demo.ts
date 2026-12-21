@@ -13,6 +13,7 @@ import type { Clock, PasswordHasher } from '@beacon/application'
 import type { Database } from '../database'
 import { organizations } from '../schema'
 import { createRepositories } from '../unit-of-work'
+import { seedDemoArticles } from './demo-knowledge'
 import {
   DEMO_MESSAGES,
   DEMO_ORGANIZATION,
@@ -121,6 +122,8 @@ export async function seedDemoData(db: Database, deps: SeedDependencies): Promis
         ),
       )
     }
+
+    await seedDemoArticles(repos, now)
   })
   return true
 }

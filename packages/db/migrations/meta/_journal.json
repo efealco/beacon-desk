@@ -15,6 +15,20 @@
       "when": 1797842095673,
       "tag": "0001_married_catseye",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797843270240,
+      "tag": "0002_knowledge_tags_text",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797843270745,
+      "tag": "0003_knowledge_articles",
+      "breakpoints": true
     }
   ]
 }
