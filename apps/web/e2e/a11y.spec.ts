@@ -1,11 +1,10 @@
-import { appendFileSync, mkdirSync } from 'node:fs'
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 
 /**
  * Every main page is scanned with axe (WCAG 2.1 A and AA, plus the best-practice landmark
  * rules) in both themes. Serious and critical findings fail the build. Lower-impact findings
- * are written to test-results/a11y-findings.log so they can be reviewed without failing CI.
+ * are attached to the Playwright report so they can be reviewed without failing CI.
  */
 const WCAG_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'best-practice']
 const THEMES = ['light', 'dark'] as const
@@ -30,14 +29,13 @@ async function expectNoSeriousViolations(page: Page, label: string) {
         .map((node) => node.target.join(' '))
         .join(', ')}]`,
   )
-  // Lower-impact findings are printed so they can be read in the report; they do not fail the run.
-  for (const violation of results.violations) {
-    if (serious.includes(violation)) continue
-    mkdirSync('test-results', { recursive: true })
-    appendFileSync(
-      'test-results/a11y-findings.log',
-      `[${label}] ${violation.impact} ${violation.id}: ${violation.help}\n`,
-    )
+  // Lower-impact findings are attached to the report so they can be reviewed without failing the run.
+  const lower = results.violations.filter((violation) => !serious.includes(violation))
+  if (lower.length > 0) {
+    await test.info().attach(`a11y-${label}`, {
+      body: lower.map((v) => `${v.impact} ${v.id}: ${v.help}`).join('\n'),
+      contentType: 'text/plain',
+    })
   }
   expect(summary, `${label}: serious or critical axe violations`).toEqual([])
 }

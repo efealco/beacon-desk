@@ -355,7 +355,7 @@ for a page that most visitors never open. See [ADR 0012](adr/0012-api-reference-
   (`apps/web/e2e/a11y.spec.ts`) scans sign-in, sign-up, the inbox, ticket detail, the requester form,
   the knowledge list and article, members, SLA settings, the AI page, About, the API reference and the
   404 page, in light and dark themes. Serious and critical findings fail the run. Lower-impact findings
-  are written to `apps/web/test-results/a11y-findings.log`.
+  are attached to the Playwright HTML report.
 - **Contrast.** Text tokens in `apps/web/src/styles.css` must reach 4.5:1 on the surface, hover and 10%
   tint they sit on. Badge text uses the same tokens, so one change covers every badge.
 - **Focus and keyboard.** The skip link moves focus to `#main`. Dialogs use the native `<dialog>` focus
