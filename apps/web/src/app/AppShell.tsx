@@ -1,8 +1,13 @@
+// Features register which query keys their realtime events invalidate.
+import '../features/tickets/live'
 import { Link, Outlet } from '@tanstack/react-router'
 import { useState, type ReactNode } from 'react'
 import { useCurrentUser } from '../features/auth/session'
 import { Badge, BookOpenIcon, Dialog, Button, MenuIcon, TicketIcon, cn } from '../shared/ui'
 import { Brand } from './Brand'
+import { LiveIndicator } from '../shared/realtime/LiveIndicator'
+import type { ConnectionStatus } from '../shared/realtime/event-stream'
+import { useLiveUpdates } from '../shared/realtime/use-live-updates'
 import { UserMenu } from './UserMenu'
 
 /** Primary navigation. Add an entry here when a feature gets a page (see the recipe in CONVENTIONS.md). */
@@ -14,6 +19,7 @@ const NAV_ITEMS = [
 /** Authenticated layout: a sidebar on desktop, a top bar and drawer on small screens. */
 export function AppShell() {
   const [drawerOpen, setDrawerOpen] = useState(false)
+  const liveStatus = useLiveUpdates()
 
   return (
     <div className="min-h-dvh lg:grid lg:grid-cols-[15rem_minmax(0,1fr)]">
@@ -25,7 +31,7 @@ export function AppShell() {
       </a>
 
       <aside className="sticky top-0 hidden h-dvh border-r border-border bg-surface lg:flex">
-        <SidebarContent />
+        <SidebarContent liveStatus={liveStatus} />
       </aside>
 
       <div className="flex min-w-0 flex-col">
@@ -39,7 +45,8 @@ export function AppShell() {
             <MenuIcon className="size-5" />
           </Button>
           <Brand />
-          <div className="ml-auto">
+          <div className="ml-auto flex items-center gap-2">
+            <LiveIndicator status={liveStatus} />
             <UserMenu />
           </div>
         </header>
@@ -59,16 +66,22 @@ export function AppShell() {
         title="Navigation"
         placement="start"
       >
-        <SidebarContent onNavigate={() => setDrawerOpen(false)} showBrand={false} />
+        <SidebarContent
+          liveStatus={liveStatus}
+          onNavigate={() => setDrawerOpen(false)}
+          showBrand={false}
+        />
       </Dialog>
     </div>
   )
 }
 
 function SidebarContent({
+  liveStatus,
   onNavigate,
   showBrand = true,
 }: {
+  liveStatus: ConnectionStatus
   onNavigate?: () => void
   showBrand?: boolean
 }) {
@@ -98,6 +111,9 @@ function SidebarContent({
             <Badge>{me.data.role}</Badge>
           </div>
         ) : null}
+        <div className="px-2.5">
+          <LiveIndicator status={liveStatus} />
+        </div>
         <UserMenu side="top" variant="row" />
       </div>
     </div>
