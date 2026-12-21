@@ -21,6 +21,8 @@
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@beacon/api": "*",
     "@playwright/test": "^1.66.1",
     "@tailwindcss/vite": "^4.3.5",
     "@testing-library/dom": "^10.4.2",
@@ -32,7 +34,6 @@
     "esbuild": "^0.28.2",
     "jsdom": "^31.3.0",
     "tailwindcss": "^4.3.5",
-    "vite": "^8.4.4",
-    "@beacon/api": "*"
+    "vite": "^8.4.4"
   }
 }
