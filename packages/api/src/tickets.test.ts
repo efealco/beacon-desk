@@ -55,13 +55,15 @@ describe('tickets HTTP API', () => {
     close = database.close
     const passwords = fastPasswordHasher()
     await seedDemoData(database.db, { passwords, clock: systemClock })
+    const events = new InMemoryEventBus()
     api = createApi({
       runtime: 'server',
+      events,
       application: createApplication({
         uow: new DrizzleUnitOfWork(database.db),
         clock: systemClock,
         ids: randomIdGenerator,
-        events: new InMemoryEventBus(),
+        events,
         passwords,
         sessionTokens: webCryptoSessionTokens,
       }),
