@@ -57,6 +57,7 @@ export const signInRoute = createRoute({
     200: json(SessionSchema, 'Signed in'),
     401: errorResponses[401],
     422: errorResponses[422],
+    429: errorResponses[429],
   },
 })
 
@@ -72,6 +73,7 @@ export const signUpRoute = createRoute({
     201: json(SessionSchema, 'Signed up and signed in'),
     409: errorResponses[409],
     422: errorResponses[422],
+    429: errorResponses[429],
   },
 })
 

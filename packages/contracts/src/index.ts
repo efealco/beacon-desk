@@ -9,5 +9,6 @@ export * from './events'
 export * from './knowledge'
 export * from './sla'
 export * from './ai'
+export * from './audit'
 
 export type { z } from '@hono/zod-openapi'

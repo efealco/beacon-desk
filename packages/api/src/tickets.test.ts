@@ -17,6 +17,7 @@ import {
 } from '@beacon/db'
 import { createTestDatabase } from '@beacon/db/testing'
 import { createApi } from './create-api'
+import { unlimitedAuth } from './testing/unlimited-auth'
 
 interface TicketBody {
   id: string
@@ -57,6 +58,7 @@ describe('tickets HTTP API', () => {
     await seedDemoData(database.db, { passwords, clock: systemClock })
     const events = new InMemoryEventBus()
     api = createApi({
+      authRateLimit: unlimitedAuth,
       runtime: 'server',
       events,
       application: createApplication({

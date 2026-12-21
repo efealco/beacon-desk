@@ -30,6 +30,7 @@ export const errorResponses = {
   404: problem('Resource not found'),
   409: problem('Conflict'),
   422: problem('Validation failed'),
+  429: problem('Too many attempts. Retry-After says when to try again.'),
 } as const
 
 export const pageOf = <T extends z.ZodType>(item: T) =>

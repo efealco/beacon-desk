@@ -12,6 +12,8 @@ import { ticketRoutes } from './routes/tickets'
 import { knowledgeRoutes } from './routes/knowledge'
 import { slaRoutes } from './routes/sla'
 import { aiRoutes } from './routes/ai'
+import { auditRoutes } from './routes/audit'
+import type { AuthRateLimit } from './middleware/auth-rate-limit'
 
 export interface ApiOptions {
   readonly application: Application
@@ -20,6 +22,11 @@ export interface ApiOptions {
   readonly events: EventSubscriber
   /** Keep-alive interval for the event stream. Tests shorten it. */
   readonly keepAliveMs?: number
+  /**
+   * Sign-in and sign-up limiters. Required so every runtime states its choice: the server
+   * passes real limiters, the browser passes no-op ones.
+   */
+  readonly authRateLimit: AuthRateLimit
 }
 
 export const API_VERSION = '0.1.0'
@@ -35,6 +42,7 @@ function buildRoutes() {
     .route('/', knowledgeRoutes)
     .route('/', slaRoutes)
     .route('/', aiRoutes)
+    .route('/', auditRoutes)
 }
 
 export type ApiRoutes = ReturnType<typeof buildRoutes>
@@ -49,6 +57,7 @@ export function createApi({
   runtime,
   events,
   keepAliveMs = DEFAULT_KEEP_ALIVE_MS,
+  authRateLimit,
 }: ApiOptions) {
   const api = createRouter().basePath('/api')
 
@@ -57,6 +66,7 @@ export function createApi({
     c.set('runtime', runtime)
     c.set('events', events)
     c.set('keepAliveMs', keepAliveMs)
+    c.set('authRateLimit', authRateLimit)
     await next()
   })
   api.use(authenticate)

@@ -10,6 +10,7 @@ import { FakeAi, fakeAiProvider, fastPasswordHasher } from '@beacon/application/
 import { DEMO_PASSWORD, DEMO_PERSONAS, DrizzleUnitOfWork, seedDemoData } from '@beacon/db'
 import { createTestDatabase } from '@beacon/db/testing'
 import { createApi } from './create-api'
+import { unlimitedAuth } from './testing/unlimited-auth'
 
 /** Knowledge base endpoints over the full stack: routing, auth, use cases and SQL. */
 const DRAFT_ID = '0b9e6f1a-6d1f-4c35-9d5b-1f0d4a002009'
@@ -27,6 +28,7 @@ describe('knowledge HTTP API', () => {
     await seedDemoData(database.db, { passwords, clock: systemClock })
     const events = new InMemoryEventBus()
     api = createApi({
+      authRateLimit: unlimitedAuth,
       runtime: 'server',
       events,
       application: createApplication({

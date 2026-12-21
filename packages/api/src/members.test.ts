@@ -10,6 +10,7 @@ import { FakeAi, fakeAiProvider, fastPasswordHasher } from '@beacon/application/
 import { DEMO_PASSWORD, DEMO_PERSONAS, DrizzleUnitOfWork, seedDemoData } from '@beacon/db'
 import { createTestDatabase } from '@beacon/db/testing'
 import { createApi } from './create-api'
+import { unlimitedAuth } from './testing/unlimited-auth'
 
 type Api = ReturnType<typeof createApi>
 
@@ -34,6 +35,7 @@ describe('HTTP: sign-up and members', () => {
     await seedDemoData(database.db, { passwords, clock: systemClock })
     const events = new InMemoryEventBus()
     api = createApi({
+      authRateLimit: unlimitedAuth,
       runtime: 'server',
       events,
       application: createApplication({

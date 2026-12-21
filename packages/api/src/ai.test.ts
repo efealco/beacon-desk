@@ -10,6 +10,7 @@ import { FakeAi, fakeAiProvider, fastPasswordHasher } from '@beacon/application/
 import { DEMO_PASSWORD, DEMO_PERSONAS, DrizzleUnitOfWork, seedDemoData } from '@beacon/db'
 import { createTestDatabase } from '@beacon/db/testing'
 import { createApi } from './create-api'
+import { unlimitedAuth } from './testing/unlimited-auth'
 
 /** AI endpoints over the full stack. The model is a FakeAi: these tests never call Claude. */
 const [ADA, SAM, RILEY] = [DEMO_PERSONAS[0], DEMO_PERSONAS[1], DEMO_PERSONAS[3]]
@@ -27,6 +28,7 @@ describe('AI HTTP API', () => {
     await seedDemoData(database.db, { passwords, clock: systemClock })
     const events = new InMemoryEventBus()
     api = createApi({
+      authRateLimit: unlimitedAuth,
       runtime: 'server',
       events,
       application: createApplication({

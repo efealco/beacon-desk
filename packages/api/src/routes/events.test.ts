@@ -10,6 +10,7 @@ import { FakeAi, fakeAiProvider, fastPasswordHasher } from '@beacon/application/
 import { DEMO_PASSWORD, DEMO_PERSONAS, DrizzleUnitOfWork, seedDemoData } from '@beacon/db'
 import { createTestDatabase } from '@beacon/db/testing'
 import { createApi } from '../create-api'
+import { unlimitedAuth } from '../testing/unlimited-auth'
 
 /** Reads an SSE body incrementally, so tests can wait for one frame at a time. */
 class SseReader {
@@ -55,6 +56,7 @@ describe('GET /api/events/stream', () => {
     await seedDemoData(database.db, { passwords, clock: systemClock })
     events = new InMemoryEventBus()
     api = createApi({
+      authRateLimit: unlimitedAuth,
       runtime: 'server',
       events,
       keepAliveMs: 20,
