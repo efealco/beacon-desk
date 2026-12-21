@@ -25,6 +25,7 @@ import {
   type InboxSearch,
   type SavedView,
 } from './inbox-search'
+import { PRIORITY_LABELS, STATUS_LABELS } from './labels'
 import { useInboxKeyboard, type InboxKeyAction } from './use-inbox-keyboard'
 import { TICKET_PRIORITIES, TICKET_STATUSES } from '@beacon/domain'
 
@@ -159,7 +160,7 @@ export function TicketsPage() {
               }
               options={[
                 { value: '', label: 'Any status' },
-                ...TICKET_STATUSES.map((s) => ({ value: s, label: s })),
+                ...TICKET_STATUSES.map((s) => ({ value: s, label: STATUS_LABELS[s] })),
               ]}
             />
             <SelectField
@@ -173,7 +174,7 @@ export function TicketsPage() {
               }
               options={[
                 { value: '', label: 'Any priority' },
-                ...TICKET_PRIORITIES.map((p) => ({ value: p, label: p })),
+                ...TICKET_PRIORITIES.map((p) => ({ value: p, label: PRIORITY_LABELS[p] })),
               ]}
             />
             <SelectField

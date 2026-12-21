@@ -3,6 +3,7 @@ import { useState, type FormEvent } from 'react'
 import { useCurrentUser } from '../auth/session'
 import { useMembers } from '../members/api'
 import {
+  Avatar,
   Badge,
   Button,
   Card,
@@ -22,6 +23,8 @@ import {
   type TicketDto,
   type TicketMessageDto,
 } from './api'
+import { PRIORITY_LABELS, STATUS_LABELS } from './labels'
+import { resolveAuthorName } from './authors'
 import { TicketDetailExtensions } from './TicketDetailExtensions'
 import { TicketPriorityBadge, TicketStatusBadge } from './TicketBadges'
 
@@ -33,6 +36,17 @@ export function TicketDetailPage() {
   const messages = useTicketMessages(ticketId)
   const me = useCurrentUser()
   const isStaff = me.data !== undefined && me.data.role !== 'requester'
+  const members = useMembers(isStaff)
+  const memberNames = new Map((members.data ?? []).map((m) => [m.user.id, m.user.name]))
+  const authorNames = (authorId: string) =>
+    resolveAuthorName({
+      authorId,
+      requesterId: ticket.data?.requesterId ?? '',
+      selfId: me.data?.user.id,
+      selfName: me.data?.user.name,
+      memberNames,
+    })
+  const requesterName = authorNames(ticket.data?.requesterId ?? '')
 
   if (ticket.error) {
     return (
@@ -62,6 +76,8 @@ export function TicketDetailPage() {
           messages={messages.data?.items}
           loading={messages.isPending}
           ticket={ticket.data}
+          authorNames={authorNames}
+          requesterName={requesterName}
         />
 
         <Composer ticketId={ticketId} isStaff={isStaff} />
@@ -89,10 +105,14 @@ function Timeline({
   messages,
   loading,
   ticket,
+  authorNames,
+  requesterName,
 }: {
   messages: readonly TicketMessageDto[] | undefined
   loading: boolean
   ticket: TicketDto
+  authorNames: (authorId: string) => string
+  requesterName: string
 }) {
   if (loading || !messages) return <DetailSkeleton />
   return (
@@ -100,7 +120,8 @@ function Timeline({
       <ol className="space-y-3">
         <li>
           <Card className="p-4">
-            <p className="text-xs text-fg-subtle">
+            <Author name={requesterName} />
+            <p className="mt-1 text-xs text-fg-subtle">
               Opened {timestamp.format(new Date(ticket.createdAt))}
             </p>
             <p className="mt-2 text-sm whitespace-pre-wrap">{ticket.description}</p>
@@ -118,7 +139,8 @@ function Timeline({
                   : 'border-border bg-surface-raised',
               )}
             >
-              <div className="flex items-center gap-2 text-xs text-fg-subtle">
+              <div className="flex flex-wrap items-center gap-2 text-xs text-fg-subtle">
+                <Author name={authorNames(message.authorId)} />
                 <Badge tone={isNote ? 'warning' : 'neutral'}>
                   {isNote ? 'Internal note' : 'Reply'}
                 </Badge>
@@ -133,6 +155,16 @@ function Timeline({
       </ol>
       {messages.length === 0 ? <p className="text-sm text-fg-muted">No replies yet.</p> : null}
     </section>
+  )
+}
+
+/** The avatar and name of a message author. The initials are decorative; the name is text. */
+function Author({ name }: { name: string }) {
+  return (
+    <span className="inline-flex items-center gap-2 text-sm font-medium text-fg">
+      <Avatar name={name} size="sm" />
+      {name}
+    </span>
   )
 }
 
@@ -253,13 +285,13 @@ function StaffControls({ ticket }: { ticket: TicketDto }) {
         label="Status"
         value={ticket.status}
         onChange={(event) => change({ status: event.target.value as TicketDto['status'] })}
-        options={TICKET_STATUSES.map((s) => ({ value: s, label: s }))}
+        options={TICKET_STATUSES.map((s) => ({ value: s, label: STATUS_LABELS[s] }))}
       />
       <SelectField
         label="Priority"
         value={ticket.priority}
         onChange={(event) => change({ priority: event.target.value as TicketDto['priority'] })}
-        options={TICKET_PRIORITIES.map((p) => ({ value: p, label: p }))}
+        options={TICKET_PRIORITIES.map((p) => ({ value: p, label: PRIORITY_LABELS[p] }))}
       />
       <SelectField
         label="Assignee"
