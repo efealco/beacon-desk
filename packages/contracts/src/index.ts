@@ -4,5 +4,6 @@ export * from './common'
 export * from './system'
 export * from './auth'
 export * from './tickets'
+export * from './members'
 
 export type { z } from '@hono/zod-openapi'

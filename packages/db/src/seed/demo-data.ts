@@ -49,6 +49,13 @@ export const DEMO_PERSONAS = [
     role: 'requester',
     title: 'Customer at Acme Retail',
   },
+  {
+    id: '0b9e6f1a-6d1f-4c35-9d5b-1f0d4a000105',
+    name: 'Jonas Weber',
+    email: 'jonas@lumen.example',
+    role: 'admin',
+    title: 'Support Operations',
+  },
 ] as const satisfies readonly DemoPersona[]
 
 export interface DemoTicket {

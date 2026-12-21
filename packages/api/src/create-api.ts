@@ -5,6 +5,7 @@ import { errorHandler } from './middleware/error-handler'
 import { problem } from './problem'
 import { createRouter } from './router'
 import { authRoutes } from './routes/auth'
+import { membersRoutes } from './routes/members'
 import { systemRoutes } from './routes/system'
 import { ticketRoutes } from './routes/tickets'
 
@@ -17,7 +18,11 @@ export const API_VERSION = '0.1.0'
 
 function buildRoutes() {
   // Chained so the full route table stays in the type (used by the typed web client).
-  return createRouter().route('/', systemRoutes).route('/', authRoutes).route('/', ticketRoutes)
+  return createRouter()
+    .route('/', systemRoutes)
+    .route('/', authRoutes)
+    .route('/', ticketRoutes)
+    .route('/', membersRoutes)
 }
 
 export type ApiRoutes = ReturnType<typeof buildRoutes>
