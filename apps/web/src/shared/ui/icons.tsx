@@ -86,3 +86,5 @@ export const SparklesIcon = icon(
     <path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15z" />
   </>,
 )
+
+export const ShieldIcon = icon(<path d="M12 3 4 6v6c0 4.5 3.4 8.2 8 9 4.6-.8 8-4.5 8-9V6l-8-3Z" />)

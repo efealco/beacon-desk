@@ -7,6 +7,7 @@ import { Avatar, Badge, Button, Card, Spinner, TextField, buttonClasses, cn } fr
 import { BookOpenIcon, ExternalLinkIcon } from '../../shared/ui/icons'
 import { DEMO_PASSWORD, DEMO_PERSONAS, type DemoPersona } from './demo-personas'
 import { useSignIn } from './session'
+import { signInErrorMessage } from './sign-in-error'
 
 export function SignInPage() {
   const signIn = useSignIn()
@@ -149,7 +150,7 @@ export function SignInPage() {
             />
             {signIn.error ? (
               <p role="alert" className="rounded-lg bg-danger/10 px-3 py-2 text-sm text-danger">
-                {signIn.error.message}
+                {signInErrorMessage(signIn.error)}
               </p>
             ) : null}
             <Button type="submit" className="w-full" disabled={signIn.isPending}>

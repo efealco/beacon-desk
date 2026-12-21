@@ -14,6 +14,7 @@ import {
   Dialog,
   Button,
   MenuIcon,
+  ShieldIcon,
   SparklesIcon,
   TicketIcon,
   cn,
@@ -85,6 +86,7 @@ function navItemsFor(role: string | undefined): NavItem[] {
 /** Shown to owners and admins only. The settings page enforces the same rule. */
 const ADMIN_NAV_ITEMS = [
   { to: '/settings/sla', label: 'SLA policies', icon: <ClockIcon className="size-4" /> },
+  { to: '/settings/audit', label: 'Audit log', icon: <ShieldIcon className="size-4" /> },
 ] as const
 
 /** Authenticated layout: a sidebar on desktop, a top bar and drawer on small screens. */

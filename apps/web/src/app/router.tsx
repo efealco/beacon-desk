@@ -17,6 +17,7 @@ import { NewRequestPage } from '../features/tickets/NewRequestPage'
 import { TicketDetailPage } from '../features/tickets/TicketDetailPage'
 import { TicketsPage } from '../features/tickets/TicketsPage'
 import { SlaSettingsPage } from '../features/sla/SlaSettingsPage'
+import { AuditPage } from '../features/audit/AuditPage'
 import { BASE_PATH } from '../runtime/backend'
 import { sessionStore } from '../shared/auth/session-store'
 import { AppLayout } from './AppLayout'
@@ -101,6 +102,12 @@ const slaSettingsRoute = createRoute({
   component: SlaSettingsPage,
 })
 
+const auditRoute = createRoute({
+  getParentRoute: () => authenticatedRoute,
+  path: '/settings/audit',
+  component: AuditPage,
+})
+
 const aiRoute = createRoute({
   getParentRoute: () => authenticatedRoute,
   path: '/ai',
@@ -151,6 +158,7 @@ const routeTree = rootRoute.addChildren([
       indexRoute,
       ticketsRoute,
       slaSettingsRoute,
+      auditRoute,
       aiRoute,
       ticketDetailRoute,
       newRequestRoute,
