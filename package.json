@@ -23,6 +23,7 @@
     "test:run": "vitest run",
     "test:e2e": "npm run test:e2e -w @beacon/web",
     "check:boundaries": "node scripts/check-boundaries.mjs",
+    "check:budget": "node scripts/check-bundle-budget.mjs",
     "db:generate": "npm run db:generate -w @beacon/db",
     "verify": "npm run format:check && npm run lint && npm run check:boundaries && npm run typecheck && npm run test:run"
   },

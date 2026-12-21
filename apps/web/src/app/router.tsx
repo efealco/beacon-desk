@@ -3,26 +3,45 @@ import {
   createRootRouteWithContext,
   createRoute,
   createRouter,
+  lazyRouteComponent,
   Outlet,
   redirect,
 } from '@tanstack/react-router'
-import { AboutPage } from '../features/about/AboutPage'
-import { AiPage } from '../features/ai/AiPage'
 import { SignInPage } from '../features/auth/SignInPage'
 import { SignUpPage } from '../features/auth/SignUpPage'
-import { KnowledgeListPage, ArticlePage } from '../features/knowledge/KnowledgePages'
-import { MembersPage } from '../features/members/MembersPage'
 import { parseInboxSearch } from '../features/tickets/inbox-search'
 import { NewRequestPage } from '../features/tickets/NewRequestPage'
 import { TicketDetailPage } from '../features/tickets/TicketDetailPage'
 import { TicketsPage } from '../features/tickets/TicketsPage'
-import { SlaSettingsPage } from '../features/sla/SlaSettingsPage'
-import { AuditPage } from '../features/audit/AuditPage'
 import { BASE_PATH } from '../runtime/backend'
 import { sessionStore } from '../shared/auth/session-store'
 import { AppLayout } from './AppLayout'
 import { NotFoundPage } from './NotFoundPage'
 import { RootErrorPage } from './RootErrorPage'
+
+/**
+ * Heavy, non-initial pages are lazy routes (their chunks load on first visit), so the
+ * sign-in page and the inbox stay inside the initial budget (see docs/ARCHITECTURE.md).
+ */
+const AboutPage = lazyRouteComponent(() => import('../features/about/AboutPage'), 'AboutPage')
+const AiPage = lazyRouteComponent(() => import('../features/ai/AiPage'), 'AiPage')
+const SlaSettingsPage = lazyRouteComponent(
+  () => import('../features/sla/SlaSettingsPage'),
+  'SlaSettingsPage',
+)
+const AuditPage = lazyRouteComponent(() => import('../features/audit/AuditPage'), 'AuditPage')
+const MembersPage = lazyRouteComponent(
+  () => import('../features/members/MembersPage'),
+  'MembersPage',
+)
+const KnowledgeListPage = lazyRouteComponent(
+  () => import('../features/knowledge/KnowledgePages'),
+  'KnowledgeListPage',
+)
+const ArticlePage = lazyRouteComponent(
+  () => import('../features/knowledge/KnowledgePages'),
+  'ArticlePage',
+)
 
 /**
  * Route tree (code-based). Each feature contributes page components; routes are wired
@@ -69,6 +88,7 @@ const aboutRoute = createRoute({
   path: '/about',
   component: AboutPage,
 })
+
 
 /** Pathless layout route: everything below requires a session. */
 const authenticatedRoute = createRoute({

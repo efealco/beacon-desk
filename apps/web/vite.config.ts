@@ -17,6 +17,8 @@ export default defineConfig(({ mode }) => {
     base: env.VITE_BASE ?? '/',
     plugins: [react(), tailwindcss(), serviceWorkerPlugin(), spaFallbackPlugin()],
     define: { 'import.meta.env.VITE_API_MODE': JSON.stringify(apiMode) },
+    // The bundle budget script reads the manifest to tell static imports from lazy routes.
+    build: { manifest: true },
     server: {
       port: 5173,
       proxy:
