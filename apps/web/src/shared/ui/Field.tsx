@@ -1,9 +1,10 @@
 import { useId, type InputHTMLAttributes, type ReactNode, type TextareaHTMLAttributes } from 'react'
 import { cn } from './cn'
 
-const CONTROL =
-  'w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-fg placeholder:text-fg-subtle ' +
-  'focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25'
+/** Shared look for text inputs, textareas and selects. */
+export const CONTROL =
+  'w-full rounded-lg border border-border-strong/60 bg-surface px-3 py-2 text-sm text-fg shadow-sm placeholder:text-fg-subtle ' +
+  'transition-colors hover:border-border-strong focus:border-accent focus:outline-none focus:ring-3 focus:ring-accent/25'
 
 interface FieldShellProps {
   readonly label: string
@@ -11,7 +12,8 @@ interface FieldShellProps {
   readonly children: (id: string) => ReactNode
 }
 
-function FieldShell({ label, hint, children }: FieldShellProps) {
+/** A label, the control and an optional hint, wired together by id. */
+export function FieldShell({ label, hint, children }: FieldShellProps) {
   const id = useId()
   return (
     <div className="space-y-1.5">
@@ -45,7 +47,7 @@ export function TextAreaField({
 }: TextareaHTMLAttributes<HTMLTextAreaElement> & { label: string; hint?: ReactNode }) {
   return (
     <FieldShell label={label} hint={hint}>
-      {(id) => <textarea id={id} className={cn(CONTROL, 'min-h-24', className)} {...props} />}
+      {(id) => <textarea id={id} className={cn(CONTROL, 'min-h-28', className)} {...props} />}
     </FieldShell>
   )
 }

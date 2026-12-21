@@ -11,12 +11,21 @@ const TONES: Record<Tone, string> = {
   danger: 'bg-danger/10 text-danger ring-danger/25',
 }
 
-export function Badge({ tone = 'neutral', children }: { tone?: Tone; children: ReactNode }) {
+export function Badge({
+  tone = 'neutral',
+  className,
+  children,
+}: {
+  tone?: Tone
+  className?: string
+  children: ReactNode
+}) {
   return (
     <span
       className={cn(
         'inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium capitalize ring-1 ring-inset',
         TONES[tone],
+        className,
       )}
     >
       {children}
