@@ -1,4 +1,4 @@
-import type { OrganizationId, TicketId } from '@beacon/domain'
+import type { OrganizationId, Role, TicketId, UserId } from '@beacon/domain'
 
 /**
  * Integration events published after a unit of work commits. They drive realtime
@@ -15,6 +15,20 @@ export interface TicketCreated extends EventBase<'ticket.created'> {
   readonly ticketId: TicketId
 }
 
-export type AppEvent = TicketCreated
+export interface MemberAdded extends EventBase<'member.added'> {
+  readonly userId: UserId
+  readonly role: Role
+}
+
+export interface MemberUpdated extends EventBase<'member.updated'> {
+  readonly userId: UserId
+  readonly role: Role
+}
+
+export interface MemberRemoved extends EventBase<'member.removed'> {
+  readonly userId: UserId
+}
+
+export type AppEvent = TicketCreated | MemberAdded | MemberUpdated | MemberRemoved
 
 export type AppEventType = AppEvent['type']

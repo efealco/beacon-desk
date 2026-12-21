@@ -1,5 +1,6 @@
 import type { ApplicationDependencies } from './dependencies'
 import { createIdentityModule } from './identity/identity-module'
+import { createMembersModule } from './members/members-module'
 import { createTicketsModule } from './tickets/tickets-module'
 
 /**
@@ -10,6 +11,7 @@ export function createApplication(deps: ApplicationDependencies) {
   return {
     identity: createIdentityModule(deps),
     tickets: createTicketsModule(deps),
+    members: createMembersModule(deps),
   }
 }
 
