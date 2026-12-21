@@ -24,6 +24,8 @@ const ZERO_USAGE = {
 
 /** Keyword rules, checked in order. The first rule that matches wins. */
 const CATEGORY_RULES: readonly [TicketCategory, RegExp][] = [
+  // Hard failure signals win over the topic: a 502 on the payment step is a technical problem.
+  ['technical', /\b(5\d\d|error|outage|crash\w*|exception|timeout)\b/i],
   ['billing', /\b(charge[ds]?|refund|invoice|payment|billing|price|subscription)\b|\$|€/i],
   ['account', /\b(log ?in|login|password|sso|account|sign ?in|two-factor|2fa)\b/i],
   ['technical', /\b(error|bug|crash\w*|broken|fails?|exception|timeout|500)\b/i],

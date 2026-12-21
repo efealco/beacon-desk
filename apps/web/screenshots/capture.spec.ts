@@ -51,12 +51,22 @@ test.describe('stills', () => {
 
   test('ticket detail with SLA timers and an AI triage suggestion', async ({ page }) => {
     await page.addInitScript(() => localStorage.setItem('beacon:theme', 'light'))
+    // Taller than the other stills so the AI suggestion card under the SLA timers fits.
+    await page.setViewportSize({ width: 1440, height: 1180 })
     await signInAs(page, /Sam Rivera/)
     await page.getByRole('link', { name: TICKET }).click()
     await expect(page.getByRole('heading', { level: 1, name: TICKET })).toBeVisible()
     await page.getByRole('button', { name: 'Suggest triage' }).click()
     await expect(page.getByRole('article', { name: 'Triage suggestion' })).toBeVisible()
     await page.screenshot({ path: shot('ticket-ai-triage.png') })
+  })
+
+  test('analytics dashboard (dark)', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('beacon:theme', 'dark'))
+    await signInAs(page, /Ada Park/)
+    await page.getByRole('link', { name: 'Analytics' }).click()
+    await expect(page.getByRole('img', { name: /tickets created/i }).first()).toBeVisible()
+    await page.screenshot({ path: shot('analytics-dark.png') })
   })
 
   test('requester new request with knowledge base suggestions', async ({ page }) => {

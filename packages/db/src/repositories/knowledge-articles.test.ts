@@ -1,12 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { asOrganizationId, asUserId, type Actor, type ArticleId } from '@beacon/domain'
-import {
-  createApplication,
-  randomIdGenerator,
-  systemClock,
-  InMemoryEventBus,
-} from '@beacon/application'
-import { FakeAi, fakeAiProvider, fastPasswordHasher } from '@beacon/application/testing'
+import { createApplication, randomIdGenerator, InMemoryEventBus } from '@beacon/application'
+import { FakeAi, FixedClock, fakeAiProvider, fastPasswordHasher } from '@beacon/application/testing'
 import { createTestDatabase } from '../testing'
 import { DrizzleUnitOfWork } from '../unit-of-work'
 import { organizations, users, memberships } from '../schema'
@@ -38,12 +33,15 @@ describe('knowledge articles (PGlite contract)', { timeout: 60_000 }, () => {
   let db: Database
   let close: () => Promise<void>
   let app: ReturnType<typeof createApplication>
+  // Each publish advances the clock, so "newest first" never depends on two writes in one millisecond.
+  let clock: FixedClock
 
   beforeEach(async () => {
+    clock = new FixedClock()
     ;({ db, close } = await createTestDatabase())
     app = createApplication({
       uow: new DrizzleUnitOfWork(db),
-      clock: systemClock,
+      clock,
       ids: randomIdGenerator,
       events: new InMemoryEventBus(),
       passwords: fastPasswordHasher(),
@@ -75,13 +73,15 @@ describe('knowledge articles (PGlite contract)', { timeout: 60_000 }, () => {
   }, 60_000)
   afterEach(() => close())
 
-  const publish = (actor: Actor, title: string, body: string, tags?: string[]) =>
-    app.knowledge.create.execute(actor, {
+  const publish = (actor: Actor, title: string, body: string, tags?: string[]) => {
+    clock.advance(1_000)
+    return app.knowledge.create.execute(actor, {
       title,
       body,
       status: 'published',
       ...(tags ? { tags } : {}),
     })
+  }
 
   it('ranks a title hit above a body hit', async () => {
     await publish(OWNER_A, 'Shipping times', 'Refunds take a while to show up on cards.')

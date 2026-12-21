@@ -16,8 +16,9 @@ export function SlaBadge({ sla }: { readonly sla: TicketSlaDto }) {
     target.completedAt || target.state === 'paused' ? null : describeDue(target.dueAt, now)
   return (
     <Badge tone={SLA_STATE_TONE[target.state]} className="gap-1 whitespace-nowrap">
-      <span>SLA · {SLA_STATE_LABEL[target.state]}</span>
-      {timing ? <span className="font-normal">· {timing}</span> : null}
+      {/* Badge capitalizes every word; this label is a sentence, so it opts out. */}
+      <span className="normal-case">SLA · {SLA_STATE_LABEL[target.state]}</span>
+      {timing ? <span className="font-normal normal-case">· {timing}</span> : null}
     </Badge>
   )
 }

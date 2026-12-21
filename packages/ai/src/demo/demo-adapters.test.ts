@@ -5,6 +5,14 @@ import { DemoReplyDrafter, DemoTicketTriager } from './demo-adapters'
 import { SwitchableAiProvider } from '../switchable-provider'
 
 describe('DemoTicketTriager', () => {
+  it('treats a server error on the payment step as technical, not billing', async () => {
+    const result = await new DemoTicketTriager().triage({
+      subject: 'Checkout fails with error 502 since this morning',
+      description: 'Our customers get a 502 on the payment step.',
+    })
+    expect(result.output.category).toBe('technical')
+  })
+
   const triager = new DemoTicketTriager()
 
   it('classifies with keyword rules and labels the output as demo', async () => {

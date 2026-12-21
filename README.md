@@ -58,6 +58,8 @@ process against PostgreSQL 17. Only the composition root differs. See
 
 ![Ticket detail with SLA timers and an AI triage suggestion](docs/screenshots/ticket-ai-triage.png)
 
+![Analytics dashboard in dark mode: response times, SLA compliance and AI spend](docs/screenshots/analytics-dark.png)
+
 ### See the triage flow
 
 ![Sign in, open a ticket, suggest triage and accept it](docs/screenshots/triage-flow.gif)
