@@ -1,4 +1,5 @@
 import type {
+  AiSuggestion,
   KnowledgeArticle,
   Membership,
   Organization,
@@ -12,6 +13,11 @@ import type { Repositories, UnitOfWork } from '../ports/unit-of-work'
 import type { KnowledgeArticleRepository } from '../knowledge/ports'
 import type { SlaNotification, SlaRepository } from '../sla/ports'
 import { inMemoryKnowledgeRepository } from './in-memory-knowledge'
+import {
+  inMemoryAiSuggestionRepository,
+  inMemoryAiUsageRepository,
+  type AiUsageRow,
+} from './in-memory-ai'
 import { toPage, type CursorPosition } from '../shared/pagination'
 
 /** Plain in-memory tables. Add a map when a module adds a repository. */
@@ -25,6 +31,8 @@ export interface InMemoryTables {
   knowledge: Map<string, KnowledgeArticle>
   slaPolicies: Map<string, SlaPolicy>
   slaNotifications: Map<string, SlaNotification>
+  aiSuggestions: Map<string, AiSuggestion>
+  aiUsage: AiUsageRow[]
 }
 
 export const emptyTables = (): InMemoryTables => ({
@@ -37,6 +45,8 @@ export const emptyTables = (): InMemoryTables => ({
   knowledge: new Map(),
   slaPolicies: new Map(),
   slaNotifications: new Map(),
+  aiSuggestions: new Map(),
+  aiUsage: [],
 })
 
 const membershipKey = (organizationId: string, userId: string) => `${organizationId}:${userId}`
@@ -73,6 +83,8 @@ function repositoriesFor(t: InMemoryTables): Repositories {
   return {
     knowledge,
     sla,
+    aiSuggestions: inMemoryAiSuggestionRepository(t.aiSuggestions),
+    aiUsage: inMemoryAiUsageRepository(t.aiUsage),
     organizations: {
       findById: async (id) => t.organizations.get(id) ?? null,
       findBySlug: async (slug) =>

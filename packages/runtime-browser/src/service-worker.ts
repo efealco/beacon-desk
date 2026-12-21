@@ -1,7 +1,13 @@
 import { createBrowserBackend, type BrowserBackendOptions } from './browser-backend'
 
-/** Messages the page can send to the service worker. */
-export type ServiceWorkerCommand = { readonly type: 'reset-demo-data' }
+/**
+ * Messages the page can send to the service worker. The key travels once, in memory, and is
+ * never written to storage or logged; the page should resend it after the worker restarts.
+ */
+export type ServiceWorkerCommand =
+  | { readonly type: 'reset-demo-data' }
+  | { readonly type: 'set-anthropic-key'; readonly key: string }
+  | { readonly type: 'clear-anthropic-key' }
 
 /**
  * Turns a service worker into the API server for its scope. The page keeps calling
@@ -26,6 +32,10 @@ export function installServiceWorkerBackend(
   scope.addEventListener('message', (event) => {
     const command = event.data as ServiceWorkerCommand | undefined
     if (command?.type === 'reset-demo-data') event.waitUntil(resetAndReload(scope, backend))
+    if (command?.type === 'set-anthropic-key' && typeof command.key === 'string') {
+      backend.setAnthropicKey(command.key)
+    }
+    if (command?.type === 'clear-anthropic-key') backend.clearAnthropicKey()
   })
 }
 

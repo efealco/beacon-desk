@@ -8,5 +8,6 @@ export * from './members'
 export * from './events'
 export * from './knowledge'
 export * from './sla'
+export * from './ai'
 
 export type { z } from '@hono/zod-openapi'

@@ -7,9 +7,11 @@ import { createApplication } from '../application'
 import { WebCryptoPasswordHasher } from '../platform/web-crypto-password-hasher'
 import { webCryptoSessionTokens } from '../platform/web-crypto-session-tokens'
 import { InMemoryUnitOfWork } from './in-memory-store'
+import { FakeAi, fakeAiProvider } from './fake-ai'
 
 export { InMemoryUnitOfWork, emptyTables, type InMemoryTables } from './in-memory-store'
 export { ManualJobTimer } from './manual-job-timer'
+export { FakeAi, ZERO_USAGE, fakeAiProvider } from './fake-ai'
 
 /** A clock tests can move forward explicitly. */
 export class FixedClock implements Clock {
@@ -41,9 +43,12 @@ export interface TestContext {
     readonly events: RecordingEventPublisher
   }
   readonly app: ReturnType<typeof createApplication>
+  /** The fake behind `deps.ai`: set failures and outputs, and inspect what it was shown. */
+  readonly fakeAi: FakeAi
 }
 
 export function createTestContext(): TestContext {
+  const ai = new FakeAi()
   const deps = {
     uow: new InMemoryUnitOfWork(),
     clock: new FixedClock(),
@@ -51,7 +56,8 @@ export function createTestContext(): TestContext {
     events: new RecordingEventPublisher(),
     passwords: fastPasswordHasher(),
     sessionTokens: webCryptoSessionTokens,
+    ai: fakeAiProvider(ai),
   }
-  return { deps, app: createApplication(deps) }
+  return { deps, app: createApplication(deps), fakeAi: ai }
 }
 export { seedMember, type SeededMember } from './seed-helpers'

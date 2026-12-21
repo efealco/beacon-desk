@@ -5,6 +5,7 @@ import {
   InMemoryJobQueue,
   randomIdGenerator,
   registerSlaJobs,
+  startAutoTriage,
   systemClock,
   WebCryptoPasswordHasher,
   webCryptoSessionTokens,
@@ -12,6 +13,7 @@ import {
 import { createApi } from '@beacon/api'
 import { DrizzleUnitOfWork, migrate, seedDemoData } from '@beacon/db'
 import { createPgliteDatabase } from '@beacon/db/pglite'
+import { SwitchableAiProvider } from '@beacon/ai'
 
 export interface PgliteAssetUrls {
   readonly wasm: URL
@@ -39,6 +41,10 @@ export interface BrowserBackend {
   fetch(request: Request): Promise<Response>
   /** Closes the database and deletes its IndexedDB storage; the next request re-seeds. */
   reset(): Promise<void>
+  /** Uses the visitor's own Anthropic key. It stays in this worker's memory only. */
+  setAnthropicKey(key: string): void
+  /** Returns to the demo adapters and forgets the key. */
+  clearAnthropicKey(): void
 }
 
 /**
@@ -50,6 +56,8 @@ export function createBrowserBackend(options: BrowserBackendOptions): BrowserBac
   const apiPrefix = `${options.basePath}api/`
   // One bus per worker: every tab shares it, so realtime works across tabs.
   const events = new InMemoryEventBus()
+  // Lives as long as the worker, not the database: a reset keeps the visitor's key.
+  const ai = new SwitchableAiProvider('browser')
   let booting: Promise<Booted> | null = null
 
   const boot = async (): Promise<Booted> => {
@@ -66,7 +74,10 @@ export function createBrowserBackend(options: BrowserBackendOptions): BrowserBac
       events,
       passwords,
       sessionTokens: webCryptoSessionTokens,
+      ai,
     })
+    // One subscription per booted database: close() removes it, so a reset cannot double-triage.
+    const stopAutoTriage = startAutoTriage(application, events)
     const api = createApi({ runtime: 'browser', events, application })
 
     // In-memory scheduler: jobs run only while this worker is alive, and boot re-arms them.
@@ -77,6 +88,7 @@ export function createBrowserBackend(options: BrowserBackendOptions): BrowserBac
     return {
       api,
       close: async () => {
+        stopAutoTriage()
         await jobs.stop()
         await client.close()
       },
@@ -99,6 +111,8 @@ export function createBrowserBackend(options: BrowserBackendOptions): BrowserBac
       if (current) await (await current).close()
       if (options.indexedDbName) await deleteIndexedDbStorage(options.indexedDbName)
     },
+    setAnthropicKey: (key) => ai.useClaude(key),
+    clearAnthropicKey: () => ai.useDemo(),
   }
 }
 

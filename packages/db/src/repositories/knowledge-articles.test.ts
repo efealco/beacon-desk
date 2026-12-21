@@ -6,7 +6,7 @@ import {
   systemClock,
   InMemoryEventBus,
 } from '@beacon/application'
-import { fastPasswordHasher } from '@beacon/application/testing'
+import { FakeAi, fakeAiProvider, fastPasswordHasher } from '@beacon/application/testing'
 import { createTestDatabase } from '../testing'
 import { DrizzleUnitOfWork } from '../unit-of-work'
 import { organizations, users, memberships } from '../schema'
@@ -48,6 +48,7 @@ describe('knowledge articles (PGlite contract)', { timeout: 60_000 }, () => {
       events: new InMemoryEventBus(),
       passwords: fastPasswordHasher(),
       sessionTokens: {} as never,
+      ai: fakeAiProvider(new FakeAi()),
     })
     const now = new Date()
     for (const [id, name] of [

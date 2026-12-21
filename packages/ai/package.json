@@ -12,6 +12,7 @@
   "dependencies": {
     "@anthropic-ai/sdk": "^1.23.0",
     "@beacon/application": "*",
-    "@beacon/domain": "*"
+    "@beacon/domain": "*",
+    "zod": "^4.6.7"
   }
 }

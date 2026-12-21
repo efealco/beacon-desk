@@ -7,7 +7,7 @@ import {
   webCryptoSessionTokens,
   type Application,
 } from '@beacon/application'
-import { fastPasswordHasher } from '@beacon/application/testing'
+import { FakeAi, fakeAiProvider, fastPasswordHasher } from '@beacon/application/testing'
 import { asOrganizationId, asTicketId, asUserId, type Actor } from '@beacon/domain'
 import { createTestDatabase } from '../testing'
 import { DrizzleUnitOfWork } from '../unit-of-work'
@@ -60,6 +60,7 @@ describe('ticket workflow (PGlite)', () => {
       events: new InMemoryEventBus(),
       passwords,
       sessionTokens: webCryptoSessionTokens,
+      ai: fakeAiProvider(new FakeAi()),
     })
   })
   afterAll(() => close())

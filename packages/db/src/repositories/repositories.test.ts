@@ -6,7 +6,7 @@ import {
   randomIdGenerator,
   webCryptoSessionTokens,
 } from '@beacon/application'
-import { fastPasswordHasher } from '@beacon/application/testing'
+import { FakeAi, fakeAiProvider, fastPasswordHasher } from '@beacon/application/testing'
 import { createTestDatabase } from '../testing'
 import { DrizzleUnitOfWork } from '../unit-of-work'
 import { DEMO_PASSWORD, DEMO_PERSONAS, DEMO_TICKETS } from '../seed/demo-data'
@@ -34,6 +34,7 @@ describe('drizzle adapters (PGlite)', () => {
       events: new InMemoryEventBus(),
       passwords: fastPasswordHasher(),
       sessionTokens: webCryptoSessionTokens,
+      ai: fakeAiProvider(new FakeAi()),
     })
 
   it('seeds once, then signs in and lists tickets with keyset pagination', async () => {

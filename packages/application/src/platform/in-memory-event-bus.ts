@@ -8,9 +8,13 @@ import type { EventListener, EventPublisher, EventSubscriber } from '../ports/ev
  */
 export class InMemoryEventBus implements EventPublisher, EventSubscriber {
   private readonly listeners = new Map<OrganizationId, Set<EventListener>>()
+  private readonly allListeners = new Set<EventListener>()
 
   publish(event: AppEvent): void {
-    for (const listener of this.listeners.get(event.organizationId) ?? []) {
+    for (const listener of [
+      ...(this.listeners.get(event.organizationId) ?? []),
+      ...this.allListeners,
+    ]) {
       try {
         listener(event)
       } catch (error) {
@@ -18,6 +22,12 @@ export class InMemoryEventBus implements EventPublisher, EventSubscriber {
         console.error('[event-bus] listener failed', error)
       }
     }
+  }
+
+  /** Listens to every event of every organization. Used by composition roots for background jobs. */
+  subscribeAll(listener: EventListener): () => void {
+    this.allListeners.add(listener)
+    return () => void this.allListeners.delete(listener)
   }
 
   subscribe(organizationId: OrganizationId, listener: EventListener): () => void {

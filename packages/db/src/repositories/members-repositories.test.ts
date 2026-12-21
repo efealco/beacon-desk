@@ -6,7 +6,7 @@ import {
   systemClock,
   webCryptoSessionTokens,
 } from '@beacon/application'
-import { fastPasswordHasher } from '@beacon/application/testing'
+import { FakeAi, fakeAiProvider, fastPasswordHasher } from '@beacon/application/testing'
 import { createTestDatabase } from '../testing'
 import { DrizzleUnitOfWork } from '../unit-of-work'
 import { DEMO_PASSWORD, DEMO_PERSONAS } from '../seed/demo-data'
@@ -34,6 +34,7 @@ describe('members and sign-up adapters (PGlite)', () => {
       events: new InMemoryEventBus(),
       passwords: fastPasswordHasher(),
       sessionTokens: webCryptoSessionTokens,
+      ai: fakeAiProvider(new FakeAi()),
     })
 
   it('signs up a workspace, then manages its members with real SQL', async () => {

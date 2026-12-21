@@ -2,6 +2,7 @@ import {
   createApplication,
   InMemoryEventBus,
   randomIdGenerator,
+  startAutoTriage,
   systemClock,
   WebCryptoPasswordHasher,
   webCryptoSessionTokens,
@@ -10,6 +11,7 @@ import { createApi } from '@beacon/api'
 import { DrizzleUnitOfWork, migrate, seedDemoData } from '@beacon/db'
 import { createNodePostgresDatabase } from '@beacon/db/node-postgres'
 import { registerSlaJobs } from '@beacon/application'
+import { SwitchableAiProvider } from '@beacon/ai'
 import type { Config } from './config'
 import { PgBossJobQueue } from './jobs/pg-boss-job-queue'
 
@@ -28,6 +30,11 @@ export async function compose(config: Config) {
     console.info('[db] seeded the demo workspace')
   }
 
+  // Claude when the server has a key, otherwise the deterministic demo adapters.
+  const ai = new SwitchableAiProvider('server')
+  if (config.ANTHROPIC_API_KEY) ai.useClaude(config.ANTHROPIC_API_KEY)
+  console.info(`[ai] provider: ${ai.current().kind}`)
+
   const events = new InMemoryEventBus()
   const application = createApplication({
     uow: new DrizzleUnitOfWork(db),
@@ -36,7 +43,9 @@ export async function compose(config: Config) {
     events,
     passwords,
     sessionTokens: webCryptoSessionTokens,
+    ai,
   })
+  startAutoTriage(application, events)
 
   const jobs = new PgBossJobQueue(config.DATABASE_URL)
   await registerSlaJobs(jobs, application.sla, config.SLA_SCAN_INTERVAL_SECONDS * 1000)

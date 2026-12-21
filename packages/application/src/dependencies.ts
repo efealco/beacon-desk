@@ -1,3 +1,4 @@
+import type { AiProvider } from './ai/ports'
 import type { Clock } from './ports/clock'
 import type { PasswordHasher, SessionTokens } from './ports/crypto'
 import type { EventPublisher } from './ports/events'
@@ -16,4 +17,6 @@ export interface ApplicationDependencies {
   readonly events: EventPublisher
   readonly passwords: PasswordHasher
   readonly sessionTokens: SessionTokens
+  /** The active AI adapter, resolved on every call (demo or Claude). */
+  readonly ai: AiProvider
 }

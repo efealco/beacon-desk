@@ -1,4 +1,6 @@
 import type {
+  AiSuggestionId,
+  AiSuggestionKind,
   ArticleId,
   OrganizationId,
   Role,
@@ -71,6 +73,16 @@ export interface SlaAtRisk extends EventBase<'sla.at_risk'> {
 export interface SlaBreached extends EventBase<'sla.breached'> {
   readonly ticketId: TicketId
   readonly target: SlaTarget
+export interface AiSuggestionCreated extends EventBase<'ai.suggestion_created'> {
+  readonly suggestionId: AiSuggestionId
+  readonly ticketId: TicketId
+  readonly kind: AiSuggestionKind
+}
+
+export interface AiSuggestionDecided extends EventBase<'ai.suggestion_decided'> {
+  readonly suggestionId: AiSuggestionId
+  readonly ticketId: TicketId
+  readonly decision: 'accepted' | 'rejected'
 }
 
 export type AppEvent =
@@ -85,5 +97,7 @@ export type AppEvent =
   | ArticleDeleted
   | SlaAtRisk
   | SlaBreached
+  | AiSuggestionCreated
+  | AiSuggestionDecided
 
 export type AppEventType = AppEvent['type']

@@ -11,6 +11,7 @@ import { systemRoutes } from './routes/system'
 import { ticketRoutes } from './routes/tickets'
 import { knowledgeRoutes } from './routes/knowledge'
 import { slaRoutes } from './routes/sla'
+import { aiRoutes } from './routes/ai'
 
 export interface ApiOptions {
   readonly application: Application
@@ -33,6 +34,7 @@ function buildRoutes() {
     .route('/', eventRoutes)
     .route('/', knowledgeRoutes)
     .route('/', slaRoutes)
+    .route('/', aiRoutes)
 }
 
 export type ApiRoutes = ReturnType<typeof buildRoutes>

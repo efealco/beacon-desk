@@ -6,7 +6,7 @@ import {
   systemClock,
   webCryptoSessionTokens,
 } from '@beacon/application'
-import { fastPasswordHasher } from '@beacon/application/testing'
+import { FakeAi, fakeAiProvider, fastPasswordHasher } from '@beacon/application/testing'
 import { DEMO_PASSWORD, DEMO_PERSONAS, DrizzleUnitOfWork, seedDemoData } from '@beacon/db'
 import { createTestDatabase } from '@beacon/db/testing'
 import { createApi } from './create-api'
@@ -35,6 +35,7 @@ describe('HTTP API', () => {
         events,
         passwords,
         sessionTokens: webCryptoSessionTokens,
+        ai: fakeAiProvider(new FakeAi()),
       }),
     })
   })
