@@ -1,4 +1,4 @@
-import type { Membership, Organization, Session, Ticket, User } from '@beacon/domain'
+import type { Membership, Organization, Session, Ticket, TicketMessage, User } from '@beacon/domain'
 import type { Repositories, UnitOfWork } from '../ports/unit-of-work'
 import { toPage, type CursorPosition } from '../shared/pagination'
 
@@ -9,6 +9,7 @@ export interface InMemoryTables {
   memberships: Map<string, Membership>
   sessions: Map<string, Session>
   tickets: Map<string, Ticket>
+  ticketMessages: Map<string, TicketMessage>
 }
 
 export const emptyTables = (): InMemoryTables => ({
@@ -17,6 +18,7 @@ export const emptyTables = (): InMemoryTables => ({
   memberships: new Map(),
   sessions: new Map(),
   tickets: new Map(),
+  ticketMessages: new Map(),
 })
 
 const membershipKey = (organizationId: string, userId: string) => `${organizationId}:${userId}`
@@ -71,17 +73,36 @@ function repositoriesFor(t: InMemoryTables): Repositories {
         return ticket?.organizationId === o ? ticket : null
       },
       list: async (q) => {
+        const search = q.search?.toLowerCase()
         const rows = [...t.tickets.values()]
           .filter((x) => x.organizationId === q.organizationId)
           .filter((x) => !q.requesterId || x.requesterId === q.requesterId)
           .filter((x) => !q.assigneeId || x.assigneeId === q.assigneeId)
+          .filter((x) => !q.unassigned || x.assigneeId === null)
           .filter((x) => !q.status || x.status === q.status)
+          .filter((x) => !q.priority || x.priority === q.priority)
+          .filter(
+            (x) =>
+              !search ||
+              x.subject.toLowerCase().includes(search) ||
+              x.description.toLowerCase().includes(search),
+          )
           .sort(newestFirst)
           .filter((x) => !q.after || isPastCursor(x, q.after))
         return toPage(rows.slice(0, q.limit + 1), q.limit)
       },
       insert: async (x) => void t.tickets.set(x.id, x),
       update: async (x) => void t.tickets.set(x.id, x),
+    },
+    ticketMessages: {
+      insert: async (m) => void t.ticketMessages.set(m.id, m),
+      listForTicket: async (o, ticketId, options) =>
+        [...t.ticketMessages.values()]
+          .filter((m) => m.organizationId === o && m.ticketId === ticketId)
+          .filter((m) => options.includeInternal || m.visibility === 'public')
+          .sort(
+            (a, b) => a.createdAt.getTime() - b.createdAt.getTime() || a.id.localeCompare(b.id),
+          ),
     },
   }
 }

@@ -1,4 +1,4 @@
-import { and, desc, eq, lt, or, type SQL } from 'drizzle-orm'
+import { and, desc, eq, ilike, isNull, lt, or, type SQL } from 'drizzle-orm'
 import { asOrganizationId, asTicketId, asUserId, type Ticket } from '@beacon/domain'
 import { toPage, type TicketQuery, type TicketRepository } from '@beacon/application'
 import type { Database } from '../database'
@@ -11,6 +11,9 @@ const toTicket = (row: typeof tickets.$inferSelect): Ticket => ({
   requesterId: asUserId(row.requesterId),
   assigneeId: row.assigneeId ? asUserId(row.assigneeId) : null,
 })
+
+/** Escapes LIKE wildcards so user input is matched literally. Postgres escapes with `\` by default. */
+const escapeLike = (text: string): string => text.replace(/[\\%_]/g, (char) => `\\${char}`)
 
 export class DrizzleTicketRepository implements TicketRepository {
   constructor(private readonly db: Database) {}
@@ -28,7 +31,10 @@ export class DrizzleTicketRepository implements TicketRepository {
       eq(tickets.organizationId, query.organizationId),
       query.requesterId ? eq(tickets.requesterId, query.requesterId) : undefined,
       query.assigneeId ? eq(tickets.assigneeId, query.assigneeId) : undefined,
+      query.unassigned ? isNull(tickets.assigneeId) : undefined,
       query.status ? eq(tickets.status, query.status) : undefined,
+      query.priority ? eq(tickets.priority, query.priority) : undefined,
+      query.search ? searchFilter(query.search) : undefined,
       query.after
         ? or(
             lt(tickets.createdAt, query.after.createdAt),
@@ -56,4 +62,9 @@ export class DrizzleTicketRepository implements TicketRepository {
       .set(changes)
       .where(and(eq(tickets.organizationId, organizationId), eq(tickets.id, id)))
   }
+}
+
+function searchFilter(search: string): SQL | undefined {
+  const pattern = `%${escapeLike(search)}%`
+  return or(ilike(tickets.subject, pattern), ilike(tickets.description, pattern))
 }

@@ -85,4 +85,67 @@ describe('ticket use cases', () => {
     })
     expect(ctx.deps.events.events).toEqual([])
   })
+
+  describe('list filters', () => {
+    async function seeded() {
+      const ctx = createTestContext()
+      const requester = await seedMember(ctx, 'requester')
+      const agent = await seedMember(ctx, 'agent')
+      const create = (subject: string, description: string) =>
+        ctx.app.tickets.create.execute(requester.actor, { subject, description })
+      const billing = await create('Duplicate CHARGE on invoice', 'Two captures.')
+      await create('Export cuts off', 'Stops at 10,000 rows (100%_done).')
+      await create('Login_spinner', 'Sign-in spins.')
+      await ctx.app.tickets.update.execute(agent.actor, {
+        ticketId: asTicketId(billing.id),
+        assigneeId: agent.actor.userId,
+        priority: 'high',
+      })
+      return { ctx, agent, requester, billing }
+    }
+
+    it('filters by assignee: me, unassigned and a specific user', async () => {
+      const { ctx, agent } = await seeded()
+
+      const mine = await ctx.app.tickets.list.execute(agent.actor, { assignee: 'me' })
+      const unassigned = await ctx.app.tickets.list.execute(agent.actor, { assignee: 'unassigned' })
+      const byId = await ctx.app.tickets.list.execute(agent.actor, {
+        assignee: agent.actor.userId,
+      })
+
+      expect(mine.items.map((t) => t.subject)).toEqual(['Duplicate CHARGE on invoice'])
+      expect(unassigned.items).toHaveLength(2)
+      expect(byId.items).toHaveLength(1)
+    })
+
+    it('filters by priority', async () => {
+      const { ctx, agent } = await seeded()
+
+      const high = await ctx.app.tickets.list.execute(agent.actor, { priority: 'high' })
+
+      expect(high.items.map((t) => t.subject)).toEqual(['Duplicate CHARGE on invoice'])
+    })
+
+    it('searches subject and description case-insensitively, with % and _ taken literally', async () => {
+      const { ctx, agent } = await seeded()
+      const search = (q: string) => ctx.app.tickets.list.execute(agent.actor, { q })
+
+      expect((await search('charge')).items).toHaveLength(1)
+      expect((await search('10,000')).items).toHaveLength(1)
+      expect((await search('100%_done')).items).toHaveLength(1)
+      expect((await search('login_spinner')).items).toHaveLength(1)
+      expect((await search('   ')).items).toHaveLength(3)
+    })
+
+    it('combines filters and status', async () => {
+      const { ctx, agent } = await seeded()
+      const page = await ctx.app.tickets.list.execute(agent.actor, {
+        status: 'new',
+        assignee: 'unassigned',
+        q: 'export',
+      })
+
+      expect(page.items.map((t) => t.subject)).toEqual(['Export cuts off'])
+    })
+  })
 })

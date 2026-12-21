@@ -4,7 +4,7 @@ import type {
   SessionRepository,
   UserRepository,
 } from '../identity/ports'
-import type { TicketRepository } from '../tickets/ports'
+import type { TicketMessageRepository, TicketRepository } from '../tickets/ports'
 
 /** Every repository, bound to one transaction. Add a field when a module adds a repository. */
 export interface Repositories {
@@ -13,6 +13,7 @@ export interface Repositories {
   readonly memberships: MembershipRepository
   readonly sessions: SessionRepository
   readonly tickets: TicketRepository
+  readonly ticketMessages: TicketMessageRepository
 }
 
 /**

@@ -16,7 +16,9 @@ export type { SignInInput, SignInResult } from './identity/sign-in'
 export type { Authentication } from './identity/authenticate'
 export type { CurrentUser } from './identity/get-current-user'
 export type { CreateTicketInput } from './tickets/create-ticket'
-export type { ListTicketsInput } from './tickets/list-tickets'
+export type { ListTicketsInput, TicketAssigneeFilter } from './tickets/list-tickets'
+export type { UpdateTicketInput } from './tickets/update-ticket'
+export type { AddTicketMessageInput } from './tickets/add-ticket-message'
 
 // Platform-neutral adapters: they use only Web-standard APIs, so every runtime shares them.
 export { systemClock } from './platform/system-clock'

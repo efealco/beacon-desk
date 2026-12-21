@@ -24,5 +24,17 @@ export const migrations: readonly Migration[] = [
       "CREATE INDEX \"tickets_org_requester_idx\" ON \"tickets\" USING btree (\"organization_id\",\"requester_id\");",
       "CREATE INDEX \"tickets_org_assignee_idx\" ON \"tickets\" USING btree (\"organization_id\",\"assignee_id\");"
     ]
+  },
+  {
+    "tag": "0001_married_catseye",
+    "statements": [
+      "CREATE TABLE \"ticket_messages\" (\n\t\"id\" uuid PRIMARY KEY NOT NULL,\n\t\"organization_id\" uuid NOT NULL,\n\t\"ticket_id\" uuid NOT NULL,\n\t\"author_id\" uuid NOT NULL,\n\t\"visibility\" text NOT NULL,\n\t\"body\" text NOT NULL,\n\t\"created_at\" timestamp with time zone NOT NULL\n);",
+      "ALTER TABLE \"tickets\" ADD COLUMN \"first_response_at\" timestamp with time zone;",
+      "ALTER TABLE \"tickets\" ADD COLUMN \"resolved_at\" timestamp with time zone;",
+      "ALTER TABLE \"ticket_messages\" ADD CONSTRAINT \"ticket_messages_organization_id_organizations_id_fk\" FOREIGN KEY (\"organization_id\") REFERENCES \"public\".\"organizations\"(\"id\") ON DELETE cascade ON UPDATE no action;",
+      "ALTER TABLE \"ticket_messages\" ADD CONSTRAINT \"ticket_messages_ticket_id_tickets_id_fk\" FOREIGN KEY (\"ticket_id\") REFERENCES \"public\".\"tickets\"(\"id\") ON DELETE cascade ON UPDATE no action;",
+      "ALTER TABLE \"ticket_messages\" ADD CONSTRAINT \"ticket_messages_author_id_users_id_fk\" FOREIGN KEY (\"author_id\") REFERENCES \"public\".\"users\"(\"id\") ON DELETE no action ON UPDATE no action;",
+      "CREATE INDEX \"ticket_messages_org_ticket_created_idx\" ON \"ticket_messages\" USING btree (\"organization_id\",\"ticket_id\",\"created_at\");"
+    ]
   }
 ]

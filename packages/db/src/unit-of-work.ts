@@ -6,6 +6,7 @@ import {
   DrizzleSessionRepository,
   DrizzleUserRepository,
 } from './repositories/identity-repositories'
+import { DrizzleTicketMessageRepository } from './repositories/ticket-message-repository'
 import { DrizzleTicketRepository } from './repositories/ticket-repository'
 
 /** Binds every repository to one executor (the root db or a transaction). */
@@ -16,6 +17,7 @@ export function createRepositories(db: Database): Repositories {
     memberships: new DrizzleMembershipRepository(db),
     sessions: new DrizzleSessionRepository(db),
     tickets: new DrizzleTicketRepository(db),
+    ticketMessages: new DrizzleTicketMessageRepository(db),
   }
 }
 

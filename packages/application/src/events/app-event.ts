@@ -1,4 +1,11 @@
-import type { OrganizationId, Role, TicketId, UserId } from '@beacon/domain'
+import type {
+  OrganizationId,
+  Role,
+  TicketId,
+  TicketMessageId,
+  TicketMessageVisibility,
+  UserId,
+} from '@beacon/domain'
 
 /**
  * Integration events published after a unit of work commits. They drive realtime
@@ -29,6 +36,20 @@ export interface MemberRemoved extends EventBase<'member.removed'> {
   readonly userId: UserId
 }
 
-export type AppEvent = TicketCreated | MemberAdded | MemberUpdated | MemberRemoved
+export interface TicketUpdated extends EventBase<'ticket.updated'> {
+  readonly ticketId: TicketId
+  /** Names of the fields that changed, e.g. `status`, `assigneeId`. */
+  readonly changes: readonly string[]
+}
+
+export interface TicketMessageAdded extends EventBase<'ticket.message_added'> {
+  readonly ticketId: TicketId
+  readonly messageId: TicketMessageId
+  readonly visibility: TicketMessageVisibility
+}
+
+/** One member per line, so parallel work packages append without conflicts. */
+export type AppEvent =
+  TicketCreated | TicketUpdated | TicketMessageAdded | MemberAdded | MemberUpdated | MemberRemoved
 
 export type AppEventType = AppEvent['type']
