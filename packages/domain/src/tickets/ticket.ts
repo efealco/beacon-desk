@@ -23,6 +23,10 @@ export interface Ticket {
   readonly priority: TicketPriority
   readonly requesterId: UserId
   readonly assigneeId: UserId | null
+  /** When staff first replied publicly. Drives the first-response SLA metric. */
+  readonly firstResponseAt: Date | null
+  /** Set while the ticket is `resolved`; cleared when it is reopened. */
+  readonly resolvedAt: Date | null
   readonly createdAt: Date
   readonly updatedAt: Date
 }
@@ -55,6 +59,8 @@ export function openTicket(input: OpenTicketInput, now: Date): Ticket {
     priority: input.priority ?? 'normal',
     requesterId: input.requesterId,
     assigneeId: null,
+    firstResponseAt: null,
+    resolvedAt: null,
     createdAt: now,
     updatedAt: now,
   }

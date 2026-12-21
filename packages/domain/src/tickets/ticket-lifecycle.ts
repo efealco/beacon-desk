@@ -24,5 +24,46 @@ export function changeStatus(ticket: Ticket, to: TicketStatus, now: Date): Ticke
       { from: ticket.status, to },
     )
   }
-  return { ...ticket, status: to, updatedAt: now }
+  return {
+    ...ticket,
+    status: to,
+    resolvedAt: resolvedAtAfter(ticket, to, now),
+    updatedAt: now,
+  }
+}
+
+/** Resolving stamps the time; reopening a resolved ticket clears it. */
+function resolvedAtAfter(ticket: Ticket, to: TicketStatus, now: Date): Date | null {
+  if (to === 'resolved') return now
+  if (ticket.status === 'resolved' && to === 'open') return null
+  return ticket.resolvedAt
+}
+
+/**
+ * A staff member replied publicly. The first such reply sets `firstResponseAt` once, and a
+ * `new` ticket moves to `open` because someone is now working on it.
+ */
+export function recordStaffReply(ticket: Ticket, now: Date): Ticket {
+  assertAcceptsReplies(ticket)
+  const started = ticket.status === 'new' ? changeStatus(ticket, 'open', now) : ticket
+  return {
+    ...started,
+    firstResponseAt: ticket.firstResponseAt ?? now,
+    updatedAt: now,
+  }
+}
+
+/** A requester replied. A reply on a resolved ticket reopens it; a closed ticket rejects it. */
+export function recordRequesterReply(ticket: Ticket, now: Date): Ticket {
+  assertAcceptsReplies(ticket)
+  const reopened = ticket.status === 'resolved' ? changeStatus(ticket, 'open', now) : ticket
+  return { ...reopened, updatedAt: now }
+}
+
+function assertAcceptsReplies(ticket: Ticket): void {
+  if (ticket.status === 'closed') {
+    throw validationError('ticket.closed', 'A closed ticket cannot receive public replies.', {
+      status: ticket.status,
+    })
+  }
 }

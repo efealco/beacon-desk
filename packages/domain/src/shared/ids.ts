@@ -12,8 +12,10 @@ export type OrganizationId = Brand<string, 'OrganizationId'>
 export type UserId = Brand<string, 'UserId'>
 export type SessionId = Brand<string, 'SessionId'>
 export type TicketId = Brand<string, 'TicketId'>
+export type TicketMessageId = Brand<string, 'TicketMessageId'>
 
 export const asOrganizationId = (value: string): OrganizationId => value as OrganizationId
 export const asUserId = (value: string): UserId => value as UserId
 export const asSessionId = (value: string): SessionId => value as SessionId
 export const asTicketId = (value: string): TicketId => value as TicketId
+export const asTicketMessageId = (value: string): TicketMessageId => value as TicketMessageId
