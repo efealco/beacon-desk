@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { asOrganizationId, asUserId, type Actor } from '@beacon/domain'
+import { asOrganizationId, asSessionId, asUserId, type Actor } from '@beacon/domain'
 import { createApplication } from '@beacon/application'
 import {
   FakeAi,
@@ -54,15 +54,13 @@ describe('audit events (PGlite contract)', { timeout: 60_000 }, () => {
       await db.insert(organizations).values({ id, name: slug, slug })
     }
     for (const actor of [ADMIN_A, AGENT_A]) {
-      await db
-        .insert(users)
-        .values({
-          id: actor.userId,
-          email: `${actor.userId}@test`,
-          name: 'x',
-          passwordHash: 'x',
-          createdAt: START,
-        })
+      await db.insert(users).values({
+        id: actor.userId,
+        email: `${actor.userId}@test`,
+        name: 'x',
+        passwordHash: 'x',
+        createdAt: START,
+      })
       await db.insert(memberships).values({
         organizationId: actor.organizationId,
         userId: actor.userId,
@@ -89,7 +87,7 @@ describe('audit events (PGlite contract)', { timeout: 60_000 }, () => {
       organizationId: ORG_B,
       actorId: null,
       userId: AGENT_A.userId,
-      sessionId: 'session-b' as never,
+      sessionId: asSessionId('5b1e0c10-0000-4000-8000-0000000000e1'),
       occurredAt: START,
     })
 
