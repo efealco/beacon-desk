@@ -13,6 +13,7 @@ import {
 import { useTickets, type TicketDto } from './api'
 import { CreateTicketForm } from './CreateTicketForm'
 import { TicketPriorityBadge, TicketStatusBadge } from './TicketBadges'
+import { SlaBadge } from '../sla'
 
 const relativeTime = new Intl.RelativeTimeFormat('en', { numeric: 'auto' })
 
@@ -125,6 +126,7 @@ function TicketRow({ ticket }: { ticket: TicketDto }) {
         <TicketPriorityBadge priority={ticket.priority} />
       </div>
       <TicketStatusBadge status={ticket.status} />
+      <SlaBadge sla={ticket.sla} />
       <time
         dateTime={ticket.createdAt}
         className="hidden w-24 text-right text-xs text-fg-subtle md:block"

@@ -1,19 +1,35 @@
 // Features register which query keys their realtime events invalidate.
 import '../features/tickets/live'
+import '../features/sla/live'
 import { Link, Outlet } from '@tanstack/react-router'
 import { useState, type ReactNode } from 'react'
 import { useCurrentUser } from '../features/auth/session'
-import { Badge, BookOpenIcon, Dialog, Button, MenuIcon, TicketIcon, cn } from '../shared/ui'
+import {
+  Badge,
+  BookOpenIcon,
+  ClockIcon,
+  Dialog,
+  Button,
+  MenuIcon,
+  TicketIcon,
+  cn,
+} from '../shared/ui'
 import { Brand } from './Brand'
 import { LiveIndicator } from '../shared/realtime/LiveIndicator'
 import type { ConnectionStatus } from '../shared/realtime/event-stream'
 import { useLiveUpdates } from '../shared/realtime/use-live-updates'
 import { UserMenu } from './UserMenu'
+import { SlaAlerts } from '../features/sla'
 
 /** Primary navigation. Add an entry here when a feature gets a page (see the recipe in CONVENTIONS.md). */
 const NAV_ITEMS = [
   { to: '/tickets', label: 'Tickets', icon: <TicketIcon className="size-4" /> },
   { to: '/about', label: 'How it works', icon: <BookOpenIcon className="size-4" /> },
+] as const
+
+/** Shown to owners and admins only. The settings page enforces the same rule. */
+const ADMIN_NAV_ITEMS = [
+  { to: '/settings/sla', label: 'SLA policies', icon: <ClockIcon className="size-4" /> },
 ] as const
 
 /** Authenticated layout: a sidebar on desktop, a top bar and drawer on small screens. */
@@ -23,6 +39,7 @@ export function AppShell() {
 
   return (
     <div className="min-h-dvh lg:grid lg:grid-cols-[15rem_minmax(0,1fr)]">
+      <SlaAlerts />
       <a
         href="#main"
         className="sr-only z-50 rounded-md bg-surface px-3 py-2 text-sm font-medium shadow-overlay focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
@@ -100,6 +117,13 @@ function SidebarContent({
             {item.label}
           </NavLink>
         ))}
+        {me.data && ['owner', 'admin'].includes(me.data.role)
+          ? ADMIN_NAV_ITEMS.map((item) => (
+              <NavLink key={item.to} to={item.to} onNavigate={onNavigate} icon={item.icon}>
+                {item.label}
+              </NavLink>
+            ))
+          : null}
       </nav>
 
       <div className="mt-auto space-y-3 border-t border-border pt-4">

@@ -13,6 +13,33 @@ interface Registration {
 
 const registrations: Registration[] = []
 
+/** A subscriber to realtime events, for side effects such as toasts. */
+export type RealtimeListener = (event: { readonly type: string }) => void
+
+interface ListenerRegistration {
+  readonly pattern: string
+  readonly listener: RealtimeListener
+}
+
+const listeners: ListenerRegistration[] = []
+
+/** Calls `listener` for every event whose type matches `pattern`. Returns an unregister function. */
+export function registerRealtimeListener(pattern: string, listener: RealtimeListener): () => void {
+  const registration: ListenerRegistration = { pattern, listener }
+  listeners.push(registration)
+  return () => {
+    const index = listeners.indexOf(registration)
+    if (index !== -1) listeners.splice(index, 1)
+  }
+}
+
+/** Notifies the listeners that match an event type. */
+export function notifyRealtimeListeners(event: { readonly type: string }): void {
+  for (const { pattern, listener } of [...listeners]) {
+    if (matches(pattern, event.type)) listener(event)
+  }
+}
+
 /** Registers keys to invalidate when a matching event arrives. Returns an unregister function. */
 export function registerInvalidation(pattern: string, keys: QueryKeyFactory): () => void {
   const registration: Registration = { pattern, keys }

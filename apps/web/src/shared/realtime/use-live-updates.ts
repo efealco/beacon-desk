@@ -3,7 +3,7 @@ import { useEffect, useState, useSyncExternalStore } from 'react'
 import { api } from '../api/client'
 import { sessionStore } from '../auth/session-store'
 import { startEventStream, type ConnectionStatus } from './event-stream'
-import { queryKeysFor } from './invalidation-registry'
+import { notifyRealtimeListeners, queryKeysFor } from './invalidation-registry'
 
 /**
  * Keeps server state fresh while the session lasts. Streams `/api/events/stream` with the
@@ -33,6 +33,7 @@ export function useLiveUpdates(): ConnectionStatus {
         for (const queryKey of queryKeysFor(event.type)) {
           void queryClient.invalidateQueries({ queryKey: [...queryKey] })
         }
+        notifyRealtimeListeners(event)
       },
       onUnauthorized: () => sessionStore.setToken(null),
     })

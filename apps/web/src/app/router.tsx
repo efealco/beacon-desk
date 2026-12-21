@@ -9,6 +9,7 @@ import {
 import { AboutPage } from '../features/about/AboutPage'
 import { SignInPage } from '../features/auth/SignInPage'
 import { TicketsPage } from '../features/tickets/TicketsPage'
+import { SlaSettingsPage } from '../features/sla/SlaSettingsPage'
 import { BASE_PATH } from '../runtime/backend'
 import { sessionStore } from '../shared/auth/session-store'
 import { AppLayout } from './AppLayout'
@@ -76,9 +77,18 @@ const ticketsRoute = createRoute({
   component: TicketsPage,
 })
 
+const slaSettingsRoute = createRoute({
+  getParentRoute: () => authenticatedRoute,
+  path: '/settings/sla',
+  component: SlaSettingsPage,
+})
+
 const routeTree = rootRoute.addChildren([
   signInRoute,
-  appRoute.addChildren([aboutRoute, authenticatedRoute.addChildren([indexRoute, ticketsRoute])]),
+  appRoute.addChildren([
+    aboutRoute,
+    authenticatedRoute.addChildren([indexRoute, ticketsRoute, slaSettingsRoute]),
+  ]),
 ])
 
 export function createAppRouter(queryClient: QueryClient) {
