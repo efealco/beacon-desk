@@ -10,6 +10,7 @@ import { DrizzleTicketMessageRepository } from './repositories/ticket-message-re
 import { DrizzleTicketRepository } from './repositories/ticket-repository'
 import { DrizzleKnowledgeArticleRepository } from './repositories/knowledge-article-repository'
 import { DrizzleSlaRepository } from './repositories/sla-repository'
+import { DrizzleAnalyticsReader } from './repositories/analytics-repository'
 import {
   DrizzleAiSuggestionRepository,
   DrizzleAiUsageRepository,
@@ -30,6 +31,7 @@ export function createRepositories(db: Database): Repositories {
     aiSuggestions: new DrizzleAiSuggestionRepository(db),
     aiUsage: new DrizzleAiUsageRepository(db),
     auditEvents: new DrizzleAuditEventRepository(db),
+    analytics: new DrizzleAnalyticsReader(db),
   }
 }
 

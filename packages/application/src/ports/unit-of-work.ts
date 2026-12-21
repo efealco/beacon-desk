@@ -9,6 +9,7 @@ import type { KnowledgeArticleRepository } from '../knowledge/ports'
 import type { SlaRepository } from '../sla/ports'
 import type { AiSuggestionRepository, AiUsageRepository } from '../ai/ports'
 import type { AuditEventRepository } from '../audit/ports'
+import type { AnalyticsReader } from '../analytics/ports'
 
 /** Every repository, bound to one transaction. Add a field when a module adds a repository. */
 export interface Repositories {
@@ -23,6 +24,7 @@ export interface Repositories {
   readonly aiSuggestions: AiSuggestionRepository
   readonly aiUsage: AiUsageRepository
   readonly auditEvents: AuditEventRepository
+  readonly analytics: AnalyticsReader
 }
 
 /**

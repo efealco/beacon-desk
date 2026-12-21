@@ -14,6 +14,7 @@ import type { Repositories, UnitOfWork } from '../ports/unit-of-work'
 import type { KnowledgeArticleRepository } from '../knowledge/ports'
 import type { SlaNotification, SlaRepository } from '../sla/ports'
 import { inMemoryKnowledgeRepository } from './in-memory-knowledge'
+import { inMemoryAnalyticsReader } from './in-memory-analytics'
 import {
   inMemoryAiSuggestionRepository,
   inMemoryAiUsageRepository,
@@ -106,6 +107,7 @@ function repositoriesFor(t: InMemoryTables): Repositories {
           )
           .slice(0, q.limit),
     },
+    analytics: inMemoryAnalyticsReader(t),
     organizations: {
       findById: async (id) => t.organizations.get(id) ?? null,
       findBySlug: async (slug) =>
