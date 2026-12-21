@@ -14,7 +14,7 @@ export type AuditSubjectType = (typeof AUDIT_SUBJECT_TYPES)[number]
 export const AUDIT_SUMMARY_MAX_LENGTH = 200
 
 /** Small, non-secret facts only: ids, enums, counts and changed field names. */
-export type AuditMetadataValue = string | number | boolean | null | readonly string[]
+export type AuditMetadataValue = string | number | boolean | null | string[]
 export type AuditMetadata = Readonly<Record<string, AuditMetadataValue>>
 
 /** One row of the append-only audit trail. Never updated or deleted by the application. */
