@@ -31,11 +31,14 @@ function repositoriesFor(t: InMemoryTables): Repositories {
   return {
     organizations: {
       findById: async (id) => t.organizations.get(id) ?? null,
+      findBySlug: async (slug) =>
+        [...t.organizations.values()].find((o) => o.slug === slug) ?? null,
       insert: async (o) => void t.organizations.set(o.id, o),
     },
     users: {
       findById: async (id) => t.users.get(id) ?? null,
       findByEmail: async (email) => [...t.users.values()].find((u) => u.email === email) ?? null,
+      findManyByIds: async (ids) => ids.flatMap((id) => t.users.get(id) ?? []),
       insert: async (u) => void t.users.set(u.id, u),
     },
     memberships: {
@@ -44,12 +47,23 @@ function repositoriesFor(t: InMemoryTables): Repositories {
         [...t.memberships.values()]
           .filter((m) => m.userId === u)
           .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime()),
+      listForOrganization: async (o) =>
+        [...t.memberships.values()]
+          .filter((m) => m.organizationId === o)
+          .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime()),
       insert: async (m) => void t.memberships.set(membershipKey(m.organizationId, m.userId), m),
+      update: async (m) => void t.memberships.set(membershipKey(m.organizationId, m.userId), m),
+      delete: async (o, u) => void t.memberships.delete(membershipKey(o, u)),
     },
     sessions: {
       findByTokenHash: async (h) => [...t.sessions.values()].find((s) => s.tokenHash === h) ?? null,
       insert: async (s) => void t.sessions.set(s.id, s),
       delete: async (id) => void t.sessions.delete(id),
+      deleteForMember: async (o, u) => {
+        for (const session of [...t.sessions.values()]) {
+          if (session.organizationId === o && session.userId === u) t.sessions.delete(session.id)
+        }
+      },
     },
     tickets: {
       findById: async (o, id) => {

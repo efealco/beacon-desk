@@ -1,12 +1,14 @@
-import { and, asc, eq } from 'drizzle-orm'
+import { and, asc, eq, inArray } from 'drizzle-orm'
 import {
   asOrganizationId,
   asSessionId,
   asUserId,
+  type OrganizationId,
   type Membership,
   type Organization,
   type Session,
   type User,
+  type UserId,
 } from '@beacon/domain'
 import type {
   MembershipRepository,
@@ -42,6 +44,11 @@ export class DrizzleOrganizationRepository implements OrganizationRepository {
     return row ? toOrganization(row) : null
   }
 
+  async findBySlug(slug: string) {
+    const [row] = await this.db.select().from(organizations).where(eq(organizations.slug, slug))
+    return row ? toOrganization(row) : null
+  }
+
   async insert(organization: Organization) {
     await this.db.insert(organizations).values(organization)
   }
@@ -58,6 +65,15 @@ export class DrizzleUserRepository implements UserRepository {
   async findByEmail(email: string) {
     const [row] = await this.db.select().from(users).where(eq(users.email, email))
     return row ? toUser(row) : null
+  }
+
+  async findManyByIds(ids: readonly UserId[]) {
+    if (ids.length === 0) return []
+    const rows = await this.db
+      .select()
+      .from(users)
+      .where(inArray(users.id, [...ids]))
+    return rows.map(toUser)
   }
 
   async insert(user: User) {
@@ -85,8 +101,35 @@ export class DrizzleMembershipRepository implements MembershipRepository {
     return rows.map(toMembership)
   }
 
+  async listForOrganization(organizationId: OrganizationId) {
+    const rows = await this.db
+      .select()
+      .from(memberships)
+      .where(eq(memberships.organizationId, organizationId))
+      .orderBy(asc(memberships.createdAt))
+    return rows.map(toMembership)
+  }
+
   async insert(membership: Membership) {
     await this.db.insert(memberships).values(membership)
+  }
+
+  async update(membership: Membership) {
+    await this.db
+      .update(memberships)
+      .set({ role: membership.role })
+      .where(
+        and(
+          eq(memberships.organizationId, membership.organizationId),
+          eq(memberships.userId, membership.userId),
+        ),
+      )
+  }
+
+  async delete(organizationId: OrganizationId, userId: UserId) {
+    await this.db
+      .delete(memberships)
+      .where(and(eq(memberships.organizationId, organizationId), eq(memberships.userId, userId)))
   }
 }
 
@@ -104,5 +147,11 @@ export class DrizzleSessionRepository implements SessionRepository {
 
   async delete(id: string) {
     await this.db.delete(sessions).where(eq(sessions.id, id))
+  }
+
+  async deleteForMember(organizationId: OrganizationId, userId: UserId) {
+    await this.db
+      .delete(sessions)
+      .where(and(eq(sessions.organizationId, organizationId), eq(sessions.userId, userId)))
   }
 }

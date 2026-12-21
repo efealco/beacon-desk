@@ -1,14 +1,13 @@
 import {
   asOrganizationId,
-  asSessionId,
   normalizeEmail,
-  SESSION_TTL_MS,
   unauthenticated,
   type Actor,
   type Organization,
   type User,
 } from '@beacon/domain'
 import type { ApplicationDependencies } from '../dependencies'
+import { issueSession } from './issue-session'
 
 export interface SignInInput {
   readonly email: string
@@ -36,8 +35,6 @@ export class SignIn {
 
   async execute(input: SignInInput): Promise<SignInResult> {
     const email = normalizeEmail(input.email)
-    const token = this.deps.sessionTokens.generate()
-    const tokenHash = await this.deps.sessionTokens.hash(token)
 
     return this.deps.uow.run(async (repos) => {
       const user = await repos.users.findByEmail(email)
@@ -56,20 +53,10 @@ export class SignIn {
       const organization = await repos.organizations.findById(membership.organizationId)
       if (!organization) throw invalidCredentials()
 
-      const now = this.deps.clock.now()
-      const expiresAt = new Date(now.getTime() + SESSION_TTL_MS)
-      await repos.sessions.insert({
-        id: asSessionId(this.deps.ids.next()),
-        tokenHash,
-        userId: user.id,
-        organizationId: organization.id,
-        createdAt: now,
-        expiresAt,
-      })
-
+      const session = await issueSession(this.deps, repos.sessions, user.id, organization.id)
       return {
-        token,
-        expiresAt,
+        token: session.token,
+        expiresAt: session.expiresAt,
         actor: { userId: user.id, organizationId: organization.id, role: membership.role },
         user,
         organization,

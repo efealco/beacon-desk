@@ -10,6 +10,18 @@ export const SignInBodySchema = z
   })
   .openapi('SignInBody')
 
+export const SignUpBodySchema = z
+  .object({
+    name: z.string().max(200).openapi({ example: 'Ada Park' }),
+    email: z.string().max(254).openapi({ example: 'ada@lumen.example' }),
+    password: z.string().max(1024).openapi({
+      example: 'correct horse battery',
+      description: 'At least 10 characters, and not the same as the email.',
+    }),
+    organizationName: z.string().max(200).openapi({ example: 'Lumen Labs' }),
+  })
+  .openapi('SignUpBody')
+
 export const UserSchema = z
   .object({ id: Uuid, email: z.string(), name: z.string() })
   .openapi('User')
@@ -44,6 +56,21 @@ export const signInRoute = createRoute({
   responses: {
     200: json(SessionSchema, 'Signed in'),
     401: errorResponses[401],
+    422: errorResponses[422],
+  },
+})
+
+export const signUpRoute = createRoute({
+  method: 'post',
+  path: '/auth/sign-up',
+  tags: ['Auth'],
+  summary: 'Create a user and a new workspace, and sign the user in as its owner',
+  request: {
+    body: { content: { 'application/json': { schema: SignUpBodySchema } }, required: true },
+  },
+  responses: {
+    201: json(SessionSchema, 'Signed up and signed in'),
+    409: errorResponses[409],
     422: errorResponses[422],
   },
 })
