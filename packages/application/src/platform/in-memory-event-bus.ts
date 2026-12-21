@@ -29,4 +29,9 @@ export class InMemoryEventBus implements EventPublisher, EventSubscriber {
       if (set.size === 0) this.listeners.delete(organizationId)
     }
   }
+
+  /** Number of live subscribers for one organization. Used by tests to prove unsubscription. */
+  listenerCount(organizationId: OrganizationId): number {
+    return this.listeners.get(organizationId)?.size ?? 0
+  }
 }

@@ -44,6 +44,8 @@ export interface BrowserBackend {
  */
 export function createBrowserBackend(options: BrowserBackendOptions): BrowserBackend {
   const apiPrefix = `${options.basePath}api/`
+  // One bus per worker: every tab shares it, so realtime works across tabs.
+  const events = new InMemoryEventBus()
   let booting: Promise<Booted> | null = null
 
   const boot = async (): Promise<Booted> => {
@@ -55,11 +57,12 @@ export function createBrowserBackend(options: BrowserBackendOptions): BrowserBac
 
     const api = createApi({
       runtime: 'browser',
+      events,
       application: createApplication({
         uow: new DrizzleUnitOfWork(db),
         clock: systemClock,
         ids: randomIdGenerator,
-        events: new InMemoryEventBus(),
+        events,
         passwords,
         sessionTokens: webCryptoSessionTokens,
       }),

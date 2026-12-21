@@ -37,7 +37,7 @@ export async function compose(config: Config) {
   })
 
   return {
-    api: createApi({ application, runtime: 'server' }),
+    api: createApi({ application, runtime: 'server', events }),
     events,
     dispose: () => pool.end(),
   }

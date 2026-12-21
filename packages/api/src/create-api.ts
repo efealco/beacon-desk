@@ -1,4 +1,4 @@
-import type { Application } from '@beacon/application'
+import type { Application, EventSubscriber } from '@beacon/application'
 import type { Runtime } from './env'
 import { authenticate } from './middleware/authenticate'
 import { errorHandler } from './middleware/error-handler'
@@ -6,12 +6,17 @@ import { problem } from './problem'
 import { createRouter } from './router'
 import { authRoutes } from './routes/auth'
 import { membersRoutes } from './routes/members'
+import { DEFAULT_KEEP_ALIVE_MS, eventRoutes } from './routes/events'
 import { systemRoutes } from './routes/system'
 import { ticketRoutes } from './routes/tickets'
 
 export interface ApiOptions {
   readonly application: Application
   readonly runtime: Runtime
+  /** Realtime subscriber for `GET /api/events/stream`; the same bus the use cases publish to. */
+  readonly events: EventSubscriber
+  /** Keep-alive interval for the event stream. Tests shorten it. */
+  readonly keepAliveMs?: number
 }
 
 export const API_VERSION = '0.1.0'
@@ -23,6 +28,7 @@ function buildRoutes() {
     .route('/', authRoutes)
     .route('/', ticketRoutes)
     .route('/', membersRoutes)
+    .route('/', eventRoutes)
 }
 
 export type ApiRoutes = ReturnType<typeof buildRoutes>
@@ -32,12 +38,19 @@ export type ApiRoutes = ReturnType<typeof buildRoutes>
  * standard `fetch(Request) => Response`, so Node and the service worker host it alike.
  * All paths are under `/api`.
  */
-export function createApi({ application, runtime }: ApiOptions) {
+export function createApi({
+  application,
+  runtime,
+  events,
+  keepAliveMs = DEFAULT_KEEP_ALIVE_MS,
+}: ApiOptions) {
   const api = createRouter().basePath('/api')
 
   api.use(async (c, next) => {
     c.set('application', application)
     c.set('runtime', runtime)
+    c.set('events', events)
+    c.set('keepAliveMs', keepAliveMs)
     await next()
   })
   api.use(authenticate)
