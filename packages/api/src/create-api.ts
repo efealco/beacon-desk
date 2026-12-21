@@ -10,6 +10,7 @@ import { DEFAULT_KEEP_ALIVE_MS, eventRoutes } from './routes/events'
 import { systemRoutes } from './routes/system'
 import { ticketRoutes } from './routes/tickets'
 import { knowledgeRoutes } from './routes/knowledge'
+import { slaRoutes } from './routes/sla'
 
 export interface ApiOptions {
   readonly application: Application
@@ -31,6 +32,7 @@ function buildRoutes() {
     .route('/', membersRoutes)
     .route('/', eventRoutes)
     .route('/', knowledgeRoutes)
+    .route('/', slaRoutes)
 }
 
 export type ApiRoutes = ReturnType<typeof buildRoutes>

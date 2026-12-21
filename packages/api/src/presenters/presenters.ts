@@ -1,5 +1,5 @@
-import type { CurrentUser, Page } from '@beacon/application'
-import type { Organization, Ticket, TicketMessage, User } from '@beacon/domain'
+import type { CurrentUser, Page, TicketWithSla } from '@beacon/application'
+import type { Organization, SlaTargetStatus, TicketSla, TicketMessage, User } from '@beacon/domain'
 
 /**
  * Domain -> wire format. Presenters are the only place that decides what leaves the
@@ -19,7 +19,18 @@ export const presentCurrentUser = ({ actor, user, organization }: CurrentUser) =
   role: actor.role,
 })
 
-export const presentTicket = (ticket: Ticket) => ({
+const presentSlaTarget = (target: SlaTargetStatus) => ({
+  state: target.state,
+  dueAt: target.dueAt.toISOString(),
+  completedAt: target.completedAt?.toISOString() ?? null,
+})
+
+export const presentSla = (sla: TicketSla) => ({
+  firstResponse: presentSlaTarget(sla.firstResponse),
+  resolution: presentSlaTarget(sla.resolution),
+})
+
+export const presentTicket = (ticket: TicketWithSla) => ({
   id: ticket.id,
   subject: ticket.subject,
   description: ticket.description,
@@ -31,6 +42,7 @@ export const presentTicket = (ticket: Ticket) => ({
   resolvedAt: ticket.resolvedAt?.toISOString() ?? null,
   createdAt: ticket.createdAt.toISOString(),
   updatedAt: ticket.updatedAt.toISOString(),
+  sla: presentSla(ticket.sla),
 })
 
 export const presentTicketMessage = (message: TicketMessage) => ({

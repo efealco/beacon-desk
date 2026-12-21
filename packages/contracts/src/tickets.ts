@@ -8,6 +8,7 @@ import {
   TICKET_SUBJECT,
 } from '@beacon/domain'
 import { bearerAuth, errorResponses, IsoDateTime, json, pageOf, Uuid } from './common'
+import { TicketSlaSchema } from './sla'
 
 export const TicketStatusSchema = z.enum(TICKET_STATUSES).openapi('TicketStatus')
 export const TicketPrioritySchema = z.enum(TICKET_PRIORITIES).openapi('TicketPriority')
@@ -28,6 +29,7 @@ export const TicketSchema = z
     resolvedAt: IsoDateTime.nullable(),
     createdAt: IsoDateTime,
     updatedAt: IsoDateTime,
+    sla: TicketSlaSchema,
   })
   .openapi('Ticket')
 
