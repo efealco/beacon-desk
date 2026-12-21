@@ -76,5 +76,14 @@ export const migrations: readonly Migration[] = [
       "CREATE INDEX \"ai_suggestions_ticket_idx\" ON \"ai_suggestions\" USING btree (\"organization_id\",\"ticket_id\",\"created_at\" DESC NULLS LAST,\"id\" DESC NULLS LAST);",
       "CREATE INDEX \"ai_usage_org_created_idx\" ON \"ai_usage\" USING btree (\"organization_id\",\"created_at\" DESC NULLS LAST);"
     ]
+  },
+  {
+    "tag": "0006_sleepy_stryfe",
+    "statements": [
+      "CREATE TABLE \"audit_events\" (\n\t\"id\" uuid PRIMARY KEY NOT NULL,\n\t\"organization_id\" uuid NOT NULL,\n\t\"actor_id\" uuid,\n\t\"action\" text NOT NULL,\n\t\"subject_type\" text NOT NULL,\n\t\"subject_id\" text,\n\t\"summary\" text NOT NULL,\n\t\"metadata\" jsonb NOT NULL,\n\t\"occurred_at\" timestamp with time zone NOT NULL\n);",
+      "ALTER TABLE \"audit_events\" ADD CONSTRAINT \"audit_events_organization_id_organizations_id_fk\" FOREIGN KEY (\"organization_id\") REFERENCES \"public\".\"organizations\"(\"id\") ON DELETE cascade ON UPDATE no action;",
+      "ALTER TABLE \"audit_events\" ADD CONSTRAINT \"audit_events_actor_id_users_id_fk\" FOREIGN KEY (\"actor_id\") REFERENCES \"public\".\"users\"(\"id\") ON DELETE set null ON UPDATE no action;",
+      "CREATE INDEX \"audit_events_org_occurred_idx\" ON \"audit_events\" USING btree (\"organization_id\",\"occurred_at\" DESC NULLS LAST,\"id\" DESC NULLS LAST);"
+    ]
   }
 ]

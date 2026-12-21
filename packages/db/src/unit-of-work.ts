@@ -14,6 +14,7 @@ import {
   DrizzleAiSuggestionRepository,
   DrizzleAiUsageRepository,
 } from './repositories/ai-repositories'
+import { DrizzleAuditEventRepository } from './repositories/audit-repository'
 
 /** Binds every repository to one executor (the root db or a transaction). */
 export function createRepositories(db: Database): Repositories {
@@ -28,6 +29,7 @@ export function createRepositories(db: Database): Repositories {
     sla: new DrizzleSlaRepository(db),
     aiSuggestions: new DrizzleAiSuggestionRepository(db),
     aiUsage: new DrizzleAiUsageRepository(db),
+    auditEvents: new DrizzleAuditEventRepository(db),
   }
 }
 

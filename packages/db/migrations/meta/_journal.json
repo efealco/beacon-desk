@@ -43,6 +43,13 @@
       "when": 1797845160016,
       "tag": "0005_wakeful_tusk",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797848831299,
+      "tag": "0006_sleepy_stryfe",
+      "breakpoints": true
     }
   ]
 }
