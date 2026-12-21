@@ -4,6 +4,7 @@ import type {
   ArticleId,
   OrganizationId,
   Role,
+  SessionId,
   SlaTarget,
   TicketId,
   TicketMessageId,
@@ -19,6 +20,8 @@ import type {
 interface EventBase<Type extends string> {
   readonly type: Type
   readonly organizationId: OrganizationId
+  /** Who caused the change. `null` for system jobs (SLA scan, automatic triage). */
+  readonly actorId: UserId | null
   readonly occurredAt: Date
 }
 
@@ -87,6 +90,16 @@ export interface AiSuggestionDecided extends EventBase<'ai.suggestion_decided'> 
   readonly decision: 'accepted' | 'rejected'
 }
 
+export interface AuthSignedIn extends EventBase<'auth.signed_in'> {
+  readonly userId: UserId
+  readonly sessionId: SessionId
+}
+
+export interface AuthSignedOut extends EventBase<'auth.signed_out'> {
+  readonly userId: UserId
+  readonly sessionId: SessionId
+}
+
 export type AppEvent =
   | TicketCreated
   | TicketUpdated
@@ -101,5 +114,7 @@ export type AppEvent =
   | SlaBreached
   | AiSuggestionCreated
   | AiSuggestionDecided
+  | AuthSignedIn
+  | AuthSignedOut
 
 export type AppEventType = AppEvent['type']

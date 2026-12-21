@@ -15,7 +15,7 @@ describe('identity use cases', () => {
     const auth = await ctx.app.identity.authenticate.execute(session.token)
     expect(auth.actor).toEqual(member.actor)
 
-    await ctx.app.identity.signOut.execute(auth.sessionId)
+    await ctx.app.identity.signOut.execute(auth)
     await expect(ctx.app.identity.authenticate.execute(session.token)).rejects.toMatchObject({
       kind: 'unauthenticated',
     })

@@ -10,6 +10,7 @@ import {
   type OrganizationId,
   type Ticket,
   type TicketId,
+  type UserId,
 } from '@beacon/domain'
 import type { ApplicationDependencies } from '../dependencies'
 import { callProvider } from './provider-call'
@@ -23,7 +24,7 @@ export class TriageTicket {
     assertCan(actor, 'ai:use')
     const ticket = await this.load(actor.organizationId, ticketId)
     if (!canReadTicket(actor, ticket)) throw notFound('ticket', ticketId)
-    return this.triage(ticket)
+    return this.triage(ticket, actor.userId)
   }
 
   /**
@@ -31,7 +32,7 @@ export class TriageTicket {
    * organization comes from the event, and the ticket is read inside it.
    */
   async runForTicket(organizationId: OrganizationId, ticketId: TicketId): Promise<AiSuggestion> {
-    return this.triage(await this.load(organizationId, ticketId))
+    return this.triage(await this.load(organizationId, ticketId), null)
   }
 
   private async load(organizationId: OrganizationId, ticketId: TicketId): Promise<Ticket> {
@@ -42,7 +43,7 @@ export class TriageTicket {
     return ticket
   }
 
-  private async triage(ticket: Ticket): Promise<AiSuggestion> {
+  private async triage(ticket: Ticket, actorId: UserId | null): Promise<AiSuggestion> {
     const ai = this.deps.ai.current()
     const outcome = await callProvider(() =>
       ai.triager.triage({ subject: ticket.subject, description: ticket.description }),
@@ -90,6 +91,7 @@ export class TriageTicket {
     this.deps.events.publish({
       type: 'ai.suggestion_created',
       organizationId: ticket.organizationId,
+      actorId,
       suggestionId: suggestion.id,
       ticketId: ticket.id,
       kind: suggestion.kind,

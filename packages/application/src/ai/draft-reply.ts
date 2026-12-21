@@ -105,6 +105,7 @@ export class DraftReply {
     this.deps.events.publish({
       type: 'ai.suggestion_created',
       organizationId: ticket.organizationId,
+      actorId: actor.userId,
       suggestionId: suggestion.id,
       ticketId: ticket.id,
       kind: 'reply',

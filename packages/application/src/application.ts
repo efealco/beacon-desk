@@ -5,6 +5,7 @@ import { createTicketsModule } from './tickets/tickets-module'
 import { createKnowledgeModule } from './knowledge/knowledge-module'
 import { createSlaModule } from './sla/sla-module'
 import { createAiModule } from './ai/ai-module'
+import { createAuditModule } from './audit/audit-module'
 
 /**
  * The application facade: one object per bounded module, each exposing use cases.
@@ -18,6 +19,7 @@ export function createApplication(deps: ApplicationDependencies) {
     knowledge: createKnowledgeModule(deps),
     sla: createSlaModule(deps),
     ai: createAiModule(deps),
+    audit: createAuditModule(deps),
   }
 }
 

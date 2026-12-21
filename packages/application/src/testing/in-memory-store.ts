@@ -1,4 +1,5 @@
 import type {
+  AuditEvent,
   AiSuggestion,
   KnowledgeArticle,
   Membership,
@@ -33,6 +34,7 @@ export interface InMemoryTables {
   slaNotifications: Map<string, SlaNotification>
   aiSuggestions: Map<string, AiSuggestion>
   aiUsage: AiUsageRow[]
+  auditEvents: AuditEvent[]
 }
 
 export const emptyTables = (): InMemoryTables => ({
@@ -47,6 +49,7 @@ export const emptyTables = (): InMemoryTables => ({
   slaNotifications: new Map(),
   aiSuggestions: new Map(),
   aiUsage: [],
+  auditEvents: [],
 })
 
 const membershipKey = (organizationId: string, userId: string) => `${organizationId}:${userId}`
@@ -85,6 +88,24 @@ function repositoriesFor(t: InMemoryTables): Repositories {
     sla,
     aiSuggestions: inMemoryAiSuggestionRepository(t.aiSuggestions),
     aiUsage: inMemoryAiUsageRepository(t.aiUsage),
+    auditEvents: {
+      insert: async (event) => void t.auditEvents.push(event),
+      list: async (q) =>
+        t.auditEvents
+          .filter((e) => e.organizationId === q.organizationId)
+          .filter((e) => !q.action || e.action === q.action)
+          .filter((e) => !q.actorId || e.actorId === q.actorId)
+          .sort(
+            (a, b) => b.occurredAt.getTime() - a.occurredAt.getTime() || b.id.localeCompare(a.id),
+          )
+          .filter(
+            (e) =>
+              !q.after ||
+              e.occurredAt.getTime() < q.after.createdAt.getTime() ||
+              (e.occurredAt.getTime() === q.after.createdAt.getTime() && e.id < q.after.id),
+          )
+          .slice(0, q.limit),
+    },
     organizations: {
       findById: async (id) => t.organizations.get(id) ?? null,
       findBySlug: async (slug) =>

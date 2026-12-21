@@ -24,6 +24,6 @@ export const authRoutes = createRouter()
     return c.json(presentCurrentUser(current), 200)
   })
   .openapi(signOutRoute, async (c) => {
-    await c.var.application.identity.signOut.execute(requireAuth(c).sessionId)
+    await c.var.application.identity.signOut.execute(requireAuth(c))
     return c.body(null, 204)
   })

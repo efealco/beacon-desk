@@ -25,6 +25,7 @@ export class RemoveMember {
     this.deps.events.publish({
       type: 'member.removed',
       organizationId: actor.organizationId,
+      actorId: actor.userId,
       userId: input.userId,
       occurredAt: this.deps.clock.now(),
     })

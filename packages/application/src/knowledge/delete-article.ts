@@ -14,6 +14,7 @@ export class DeleteArticle {
     this.deps.events.publish({
       type: 'article.deleted',
       organizationId: actor.organizationId,
+      actorId: actor.userId,
       articleId: id,
       occurredAt: this.deps.clock.now(),
     })

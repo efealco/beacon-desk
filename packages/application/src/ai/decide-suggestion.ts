@@ -41,6 +41,7 @@ export class AcceptSuggestion {
     this.deps.events.publish({
       type: 'ai.suggestion_decided',
       organizationId: decided.organizationId,
+      actorId: actor.userId,
       suggestionId: decided.id,
       ticketId: decided.ticketId,
       decision: 'accepted',
@@ -79,6 +80,7 @@ export class RejectSuggestion {
     this.deps.events.publish({
       type: 'ai.suggestion_decided',
       organizationId: decided.organizationId,
+      actorId: actor.userId,
       suggestionId: decided.id,
       ticketId: decided.ticketId,
       decision: 'rejected',

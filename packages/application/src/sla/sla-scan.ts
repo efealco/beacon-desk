@@ -81,6 +81,7 @@ export class SlaScan {
     return {
       type: level === 'breached' ? 'sla.breached' : 'sla.at_risk',
       organizationId: ticket.organizationId,
+      actorId: null,
       ticketId: ticket.id,
       target,
       occurredAt: now,

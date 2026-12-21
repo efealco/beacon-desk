@@ -55,6 +55,7 @@ export class AddTicketMessage {
     this.deps.events.publish({
       type: 'ticket.message_added',
       organizationId: message.organizationId,
+      actorId: actor.userId,
       ticketId: message.ticketId,
       occurredAt: now,
       messageId: message.id,

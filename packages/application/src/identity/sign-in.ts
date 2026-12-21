@@ -7,6 +7,7 @@ import {
   type User,
 } from '@beacon/domain'
 import type { ApplicationDependencies } from '../dependencies'
+import type { AppEvent } from '../events/app-event'
 import { issueSession } from './issue-session'
 
 export interface SignInInput {
@@ -36,7 +37,7 @@ export class SignIn {
   async execute(input: SignInInput): Promise<SignInResult> {
     const email = normalizeEmail(input.email)
 
-    return this.deps.uow.run(async (repos) => {
+    const outcome = await this.deps.uow.run(async (repos) => {
       const user = await repos.users.findByEmail(email)
       const passwordOk = await this.deps.passwords.verify(
         input.password,
@@ -55,12 +56,26 @@ export class SignIn {
 
       const session = await issueSession(this.deps, repos.sessions, user.id, organization.id)
       return {
-        token: session.token,
-        expiresAt: session.expiresAt,
-        actor: { userId: user.id, organizationId: organization.id, role: membership.role },
-        user,
-        organization,
+        sessionId: session.sessionId,
+        result: {
+          token: session.token,
+          expiresAt: session.expiresAt,
+          actor: { userId: user.id, organizationId: organization.id, role: membership.role },
+          user,
+          organization,
+        } satisfies SignInResult,
       }
     })
+    // Published after commit, like every event. Sign-in is audited as a state change.
+    const event: AppEvent = {
+      type: 'auth.signed_in',
+      organizationId: outcome.result.organization.id,
+      actorId: outcome.result.user.id,
+      userId: outcome.result.user.id,
+      sessionId: outcome.sessionId,
+      occurredAt: this.deps.clock.now(),
+    }
+    this.deps.events.publish(event)
+    return outcome.result
   }
 }

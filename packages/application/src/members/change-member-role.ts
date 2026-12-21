@@ -41,6 +41,7 @@ export class ChangeMemberRole {
       this.deps.events.publish({
         type: 'member.updated',
         organizationId: actor.organizationId,
+        actorId: actor.userId,
         userId: input.userId,
         role: input.role,
         occurredAt: this.deps.clock.now(),

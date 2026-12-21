@@ -38,6 +38,7 @@ export class CreateTicket {
     this.deps.events.publish({
       type: 'ticket.created',
       organizationId: ticket.organizationId,
+      actorId: actor.userId,
       ticketId: ticket.id,
       occurredAt: ticket.createdAt,
     })

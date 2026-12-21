@@ -53,6 +53,7 @@ export class AddMember {
     this.deps.events.publish({
       type: 'member.added',
       organizationId: actor.organizationId,
+      actorId: actor.userId,
       userId: member.user.id,
       role: member.role,
       occurredAt: member.joinedAt,

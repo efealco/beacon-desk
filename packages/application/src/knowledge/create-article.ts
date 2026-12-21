@@ -42,6 +42,7 @@ export class CreateArticle {
       this.deps.events.publish({
         type: 'article.published',
         organizationId: article.organizationId,
+        actorId: actor.userId,
         articleId: article.id,
         occurredAt: now,
       })

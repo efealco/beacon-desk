@@ -54,6 +54,7 @@ export class UpdateTicket {
       this.deps.events.publish({
         type: 'ticket.updated',
         organizationId: after.organizationId,
+        actorId: actor.userId,
         ticketId: after.id,
         occurredAt: now,
         changes,

@@ -51,6 +51,7 @@ export class UpdateArticle {
     this.deps.events.publish({
       type: 'article.updated',
       organizationId: after.organizationId,
+      actorId: actor.userId,
       articleId: after.id,
       occurredAt: now,
     })
@@ -58,6 +59,7 @@ export class UpdateArticle {
       this.deps.events.publish({
         type: 'article.published',
         organizationId: after.organizationId,
+        actorId: actor.userId,
         articleId: after.id,
         occurredAt: now,
       })
