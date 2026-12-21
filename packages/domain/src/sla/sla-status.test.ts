@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { asOrganizationId, asTicketId, asUserId } from '../shared/ids'
 import { openTicket, type Ticket, type TicketStatus } from '../tickets/ticket'
-import { defaultSlaPolicies, type SlaPolicy } from './sla-policy'
+import { DEFAULT_SLA_TARGETS, type SlaPolicy } from './sla-policy'
 import { slaStatus } from './sla-status'
 
 const ORG = asOrganizationId('00000000-0000-4000-8000-0000000000a1')
@@ -9,7 +9,12 @@ const CREATED = new Date('2026-03-02T09:00:00.000Z')
 const MIN = 60_000
 
 /** Normal priority: 480 min first response, 4320 min resolution. */
-const policy: SlaPolicy = defaultSlaPolicies(ORG, CREATED).find((p) => p.priority === 'normal')!
+const policy: SlaPolicy = {
+  ...DEFAULT_SLA_TARGETS.normal,
+  organizationId: ORG,
+  priority: 'normal',
+  updatedAt: CREATED,
+}
 
 const ticketAt = (
   overrides: Partial<Pick<Ticket, 'status' | 'firstResponseAt' | 'resolvedAt'>> = {},
