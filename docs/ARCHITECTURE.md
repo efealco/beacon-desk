@@ -211,6 +211,20 @@ Hono's `streamSSE`. It is the only realtime transport, and it works in both runt
 a `LISTEN/NOTIFY` adapter behind the same `EventPublisher` and `EventSubscriber` ports. Only the
 composition root changes.
 
+### Audit trail
+
+Every committed AppEvent is written to `audit_events` by `RecordAuditEvent`, which
+`startAuditRecorder` calls from a bus subscriber. The mapping lives in
+`application/src/audit/audit-entry.ts` and is exhaustive over `AppEvent['type']`. Rows are
+append-only and readable by owners and admins through `audit:read` ([ADR 0010](adr/0010-wp10-audit-recording.md)).
+
+### Sign-in rate limiting
+
+`RateLimiter` is an application port with an in-memory sliding window. The API applies it
+as route middleware to sign-in and sign-up, keyed by client IP and by normalized email plus IP.
+Each composition root decides the limiter: the server uses real limits, the browser uses
+`NoOpRateLimiter` ([ADR 0011](adr/0011-wp10-sign-in-rate-limiting.md)).
+
 ### Time, ids, randomness
 
 Never call `new Date()`, `crypto.randomUUID()` or `Math.random()` in domain or application
@@ -269,7 +283,9 @@ SLA tables (WP-2):
 
 `ai_suggestions` and `ai_usage` hold the AI assistance data (see [AI](#ai)). The [roadmap](ROADMAP.md) adds these tables:
 
-- `audit_events`
+- `audit_events` (WP-10, see below)
+
+`audit_events` (WP-10) is append-only: `id`, `organization_id`, `actor_id` (null for system events), `action` (the AppEvent type), `subject_type`, `subject_id`, `summary`, `metadata` (jsonb, no secrets or bodies), `occurred_at`. Index `(organization_id, occurred_at desc, id desc)`.
 
 | Table `ai_suggestions`                   | Type                  | Notes                                                           |
 | ---------------------------------------- | --------------------- | --------------------------------------------------------------- |

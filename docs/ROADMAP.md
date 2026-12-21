@@ -148,3 +148,13 @@ All of it is computed with SQL aggregates behind one `analytics` module.
 - **Sign-in rate limiting** on the server runtime.
 - **Accessibility** pass (axe in E2E) and a performance budget for the demo's first load.
 - **README** screenshots and GIF, OpenAPI reference page (Scalar) and an architecture walkthrough.
+
+### WP-10 · Audit log and sign-in rate limiting ✅
+
+_Owner area: the `audit` module, the rate limiter port, `features/audit/`._
+
+- **Audit trail.** `audit_events` (append-only) records every AppEvent: the actor, the action, the subject, a short summary and non-secret metadata. Sign-in and sign-out are recorded too. `auditEntryFor` maps each event with an exhaustive `switch`, so a new event cannot be forgotten. Recording uses a bus subscriber after commit ([ADR 0010](adr/0010-wp10-audit-recording.md)).
+- **Permission.** `audit:read` for owners and admins. `GET /api/audit-events` is cursor-paged by `(occurred_at, id)` and filters by action and actor.
+- **Web.** `/settings/audit` with a filterable timeline, actor names, relative times, links to tickets, articles and members, and "Load more". Listed in the admin navigation.
+- **Sign-in rate limiting.** Server runtime only. 5 attempts per 15 minutes per email and IP, and 20 per 15 minutes per IP, on sign-in and sign-up. A 429 carries `Retry-After`, and the sign-in page shows the wait. A successful sign-in clears its email key. `TRUST_PROXY` controls whether `X-Forwarded-For` is read ([ADR 0011](adr/0011-wp10-sign-in-rate-limiting.md)). The browser runtime passes a no-op limiter explicitly.
+- **Tests.** Domain rules, use cases (including tenant isolation and the 403 for agents), PGlite contract, HTTP tests with a real limiter and a fixed clock, component and label tests, and `e2e/audit.spec.ts`.

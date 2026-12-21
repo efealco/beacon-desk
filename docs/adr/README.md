@@ -14,3 +14,5 @@ Add one when a choice is hard to reverse or surprising to a newcomer. Number the
 | [0007](0007-sla-scan-and-notifications.md)      | SLA scan with a notification ledger, and the job queue port   |
 | [0008](0008-ai-provider-and-failures.md)        | AI provider selection, key handling and failure kinds         |
 | [0009](0009-article-bodies-are-plain-text.md)   | Article bodies and search snippets render as text, never HTML |
+| [0010](0010-wp10-audit-recording.md)            | Audit events recorded by a bus subscriber after commit        |
+| [0011](0011-wp10-sign-in-rate-limiting.md)      | Sign-in limits in the API layer, keyed by IP and email        |
