@@ -23,6 +23,7 @@ const MATRIX = {
   'member:manage': ['owner', 'admin'],
   'analytics:read': ['owner', 'admin'],
   'ai:usage': ['owner', 'admin'],
+  'audit:read': ['owner', 'admin'],
 } as const satisfies Record<string, readonly Role[]>
 
 export type Permission = keyof typeof MATRIX
