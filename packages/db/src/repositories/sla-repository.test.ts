@@ -1,7 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { asOrganizationId, asUserId, type Actor, type TicketPriority } from '@beacon/domain'
 import { createApplication, InMemoryEventBus, type AppEvent } from '@beacon/application'
-import { FixedClock, SequentialIds, fastPasswordHasher } from '@beacon/application/testing'
+import {
+  FakeAi,
+  FixedClock,
+  SequentialIds,
+  fakeAiProvider,
+  fastPasswordHasher,
+} from '@beacon/application/testing'
 import { createTestDatabase } from '../testing'
 import { DrizzleUnitOfWork } from '../unit-of-work'
 import { memberships, organizations, users } from '../schema'
@@ -53,6 +59,7 @@ describe('SLA policies and notifications (PGlite contract)', { timeout: 60_000 }
       },
       passwords: fastPasswordHasher(),
       sessionTokens: {} as never,
+      ai: fakeAiProvider(new FakeAi()),
     })
 
   beforeEach(async () => {

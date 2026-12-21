@@ -73,6 +73,8 @@ export interface SlaAtRisk extends EventBase<'sla.at_risk'> {
 export interface SlaBreached extends EventBase<'sla.breached'> {
   readonly ticketId: TicketId
   readonly target: SlaTarget
+}
+
 export interface AiSuggestionCreated extends EventBase<'ai.suggestion_created'> {
   readonly suggestionId: AiSuggestionId
   readonly ticketId: TicketId
