@@ -17,7 +17,7 @@ export function SlaBadge({ sla }: { readonly sla: TicketSlaDto }) {
   return (
     <Badge tone={SLA_STATE_TONE[target.state]} className="gap-1 whitespace-nowrap">
       <span>SLA · {SLA_STATE_LABEL[target.state]}</span>
-      {timing ? <span className="font-normal opacity-80">· {timing}</span> : null}
+      {timing ? <span className="font-normal">· {timing}</span> : null}
     </Badge>
   )
 }

@@ -63,17 +63,18 @@
 
   --c-fg: light-dark(oklch(0.21 0.02 265), oklch(0.97 0.005 265));
   --c-fg-muted: light-dark(oklch(0.46 0.02 265), oklch(0.76 0.015 265));
-  --c-fg-subtle: light-dark(oklch(0.55 0.017 265), oklch(0.64 0.015 265));
+  --c-fg-subtle: light-dark(oklch(0.5 0.017 265), oklch(0.7 0.015 265));
 
   --c-accent: light-dark(oklch(0.52 0.21 275), oklch(0.72 0.17 282));
   --c-accent-fg: light-dark(oklch(0.99 0 0), oklch(0.18 0.03 280));
   --c-accent-subtle: light-dark(oklch(0.52 0.21 275 / 0.1), oklch(0.72 0.17 282 / 0.16));
 
-  --c-info: light-dark(oklch(0.52 0.15 245), oklch(0.78 0.12 245));
-  --c-success: light-dark(oklch(0.52 0.14 155), oklch(0.8 0.14 155));
-  --c-warning: light-dark(oklch(0.6 0.15 65), oklch(0.83 0.14 80));
-  --c-danger: light-dark(oklch(0.54 0.2 25), oklch(0.74 0.17 25));
+  --c-info: light-dark(oklch(0.46 0.15 245), oklch(0.78 0.12 245));
+  --c-success: light-dark(oklch(0.48 0.14 155), oklch(0.8 0.14 155));
+  --c-warning: light-dark(oklch(0.5 0.15 65), oklch(0.83 0.14 80));
+  --c-danger: light-dark(oklch(0.5 0.2 25), oklch(0.74 0.17 25));
 
+  /* Text tokens must reach WCAG AA (4.5:1) on the surface, hover and 10% tint they sit on. */
   --c-shadow: light-dark(oklch(0.2 0.02 265 / 0.07), oklch(0 0 0 / 0.45));
   --c-shadow-strong: light-dark(oklch(0.2 0.02 265 / 0.18), oklch(0 0 0 / 0.65));
 }
