@@ -2,8 +2,8 @@ import { useState, type FormEvent } from 'react'
 import { useCurrentUser } from '../auth/session'
 import {
   Avatar,
-  Badge,
   Button,
+  CONTROL,
   Card,
   Dialog,
   EmptyState,
@@ -15,6 +15,7 @@ import {
   useToast,
 } from '../../shared/ui'
 import { ROLES, type Role } from '@beacon/domain'
+import { ROLE_LABELS } from './labels'
 import {
   useAddMember,
   useChangeMemberRole,
@@ -114,9 +115,14 @@ function MemberRow({
         <p className="truncate text-xs text-fg-muted">{member.user.email}</p>
       </div>
       <div className="w-40">
-        <SelectField
-          label={`Role for ${member.user.name}`}
+        {/* Visually hidden: the row already names the person, so no repeated visible label. */}
+        <label className="sr-only" htmlFor={`role-${member.user.id}`}>
+          Role for {member.user.name}
+        </label>
+        <select
+          id={`role-${member.user.id}`}
           value={member.role}
+          className={CONTROL}
           onChange={(event) =>
             changeRole.mutate(
               { userId: member.user.id, role: event.target.value as Role },
@@ -131,10 +137,14 @@ function MemberRow({
               },
             )
           }
-          options={ROLES.map((role) => ({ value: role, label: role }))}
-        />
+        >
+          {ROLES.map((role) => (
+            <option key={role} value={role}>
+              {ROLE_LABELS[role]}
+            </option>
+          ))}
+        </select>
       </div>
-      <Badge>{member.role}</Badge>
       <Button
         variant="danger"
         disabled={isSelf}
@@ -200,7 +210,7 @@ function AddMemberDialog({ open, onClose }: { open: boolean; onClose: () => void
           label="Role"
           value={role}
           onChange={(e) => setRole(e.target.value as Role)}
-          options={ROLES.map((r) => ({ value: r, label: r }))}
+          options={ROLES.map((r) => ({ value: r, label: ROLE_LABELS[r] }))}
         />
         <TextField
           label="Initial password"
