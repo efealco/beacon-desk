@@ -7,6 +7,7 @@ export const STATUS_BY_KIND = {
   forbidden: 403,
   not_found: 404,
   conflict: 409,
+  unavailable: 503,
 } as const satisfies Record<ErrorKind, number>
 
 const TITLE_BY_STATUS: Record<number, string> = {
@@ -17,6 +18,7 @@ const TITLE_BY_STATUS: Record<number, string> = {
   409: 'Conflict',
   422: 'Validation failed',
   500: 'Internal server error',
+  503: 'Service unavailable',
 }
 
 export function problem(

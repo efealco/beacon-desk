@@ -5,7 +5,8 @@
  * status and renders RFC 9457 problem details. Never throw plain `Error` for an
  * expected failure: unexpected errors become 500s.
  */
-export type ErrorKind = 'validation' | 'unauthenticated' | 'forbidden' | 'not_found' | 'conflict'
+export type ErrorKind =
+  'validation' | 'unauthenticated' | 'forbidden' | 'not_found' | 'conflict' | 'unavailable'
 
 export class AppError extends Error {
   readonly kind: ErrorKind
@@ -46,3 +47,7 @@ export const conflict = (code: string, message: string): AppError =>
   new AppError('conflict', code, message)
 
 export const isAppError = (error: unknown): error is AppError => error instanceof AppError
+
+/** An upstream dependency (such as the AI provider) is unavailable. Retrying later may help. */
+export const unavailable = (code: string, message: string): AppError =>
+  new AppError('unavailable', code, message)
