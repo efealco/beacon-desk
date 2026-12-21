@@ -10,5 +10,6 @@ export * from './knowledge'
 export * from './sla'
 export * from './ai'
 export * from './audit'
+export * from './analytics'
 
 export type { z } from '@hono/zod-openapi'

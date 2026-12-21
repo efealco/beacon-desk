@@ -14,6 +14,7 @@ import { slaRoutes } from './routes/sla'
 import { aiRoutes } from './routes/ai'
 import { auditRoutes } from './routes/audit'
 import type { AuthRateLimit } from './middleware/auth-rate-limit'
+import { analyticsRoutes } from './routes/analytics'
 
 export interface ApiOptions {
   readonly application: Application
@@ -43,6 +44,7 @@ function buildRoutes() {
     .route('/', slaRoutes)
     .route('/', aiRoutes)
     .route('/', auditRoutes)
+    .route('/', analyticsRoutes)
 }
 
 export type ApiRoutes = ReturnType<typeof buildRoutes>
