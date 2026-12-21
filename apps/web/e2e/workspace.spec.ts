@@ -41,9 +41,14 @@ test.describe('agent workspace', () => {
     await page.getByRole('form', { name: 'Reply' }).getByRole('button', { name: 'Reply' }).click()
     await expect(page.getByText('We are sending a technician on Monday.')).toBeVisible()
 
+    // Authors are named on each message.
+    const conversation = page.getByRole('region', { name: 'Conversation' })
+    await expect(conversation.getByText('Sam Rivera', { exact: true }).first()).toBeVisible()
+
     // Status change: optimistic, and the control reflects the saved value.
     await page.getByLabel('Status').selectOption('pending')
     await expect(page.getByLabel('Status')).toHaveValue('pending')
+    await expect(page.getByLabel('Status').locator('option:checked')).toHaveText('Pending')
   })
 
   test('the inbox keyboard shortcuts and saved views work from the URL', async ({ page }) => {
@@ -75,6 +80,13 @@ test.describe('requester portal', () => {
   }) => {
     await signInAs(page, /Riley Chen/)
     await page.getByRole('link', { name: 'New request' }).click()
+
+    await page.getByLabel('Subject').fill('webhook payment failed')
+    await expect(
+      page.getByRole('list', { name: 'Suggested articles' }).getByRole('link', {
+        name: 'Webhook delivery delays and retries',
+      }),
+    ).toBeVisible()
 
     await page.getByLabel('Subject').fill('Duplicate charge refund')
     const suggestions = page.getByRole('list', { name: 'Suggested articles' })
