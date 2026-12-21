@@ -88,13 +88,15 @@ _Owner area: `apps/web/src/shared/ui/`, `app/AppShell.tsx`, `styles.css`, `featu
 
 ## Wave 2: product features (after wave 1 merges)
 
-### WP-2 · SLA policies and background jobs ⏳
+### WP-2 · SLA policies and background jobs ✅
 
-- **Policies.** `sla_policies` per priority: first response target and resolution target, in business minutes. The defaults are seeded.
-- **SLA state.** Derived, never stored ([ADR 0004](adr/0004-derived-sla-state.md)). A pure domain function `slaStatus(ticket, policy, now)` returns `on_track | at_risk | breached` per target.
-  - The status is exposed on ticket DTOs.
-- **Job queue.** A `JobQueue` port, with pg-boss on the server and an in-memory scheduler in the Service Worker. A periodic `sla.scan` job emits `sla.at_risk` and `sla.breached` events once per ticket and target.
-- **Admin endpoint.** `/api/sla/policies` (GET, PUT).
+- **Policies.** `sla_policies` holds one row per organization and priority: the first response and resolution targets, in elapsed minutes. Defaults are created at sign-up and seeded for the demo workspace: urgent 30 min and 4 h, high 2 h and 1 d, normal 8 h and 3 d, low 24 h and 7 d. Business hours are out of scope.
+- **SLA state.** Derived, never stored ([ADR 0004](adr/0004-derived-sla-state.md)). The pure domain function `slaStatus(ticket, policy, now)` returns a state for each target. `at_risk` means less than 25% of the target is left. A completed target is `met` or `breached`. A target left open on a resolved or closed ticket is `paused`. See [ADR 0007](adr/0007-sla-scan-and-notifications.md).
+  - Every ticket response carries `sla`, computed in the application layer by `ListTickets`, `GetTicket`, `CreateTicket` and `UpdateTicket`.
+- **Job queue.** The `JobQueue` port has two implementations. The server uses pg-boss, which runs the `sla.scan` cron once per minute across instances. The Service Worker uses an in-memory timer scheduler that runs only while the worker is alive. `SLA_SCAN_INTERVAL_SECONDS` configures the interval on the server.
+- **Notifications.** `sla.scan` emits `sla.at_risk` and `sla.breached` once per ticket, target and level. The `sla_notifications` table, with its primary key, records what was emitted.
+- **Admin endpoint.** `GET /api/sla/policies` is readable by staff. `PUT /api/sla/policies` replaces the whole table and requires `sla:manage` (owner and admin).
+- **Web.** `SlaBadge` in the ticket list, `SlaTimers` for a ticket side panel, a toast on `sla.breached`, and the owner and admin page at `/settings/sla`.
 
 ### WP-4 · AI assistance ⏳
 

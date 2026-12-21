@@ -135,7 +135,7 @@ driver and the host differ:
 | Seed       | When `SEED_DEMO_DATA=true`                              | Always (demo)                                                |
 | Events     | `InMemoryEventBus` (single process)                     | `InMemoryEventBus` (single worker, shared by all tabs)       |
 | AI         | Claude via `ANTHROPIC_API_KEY` env var, or demo adapter | Demo adapter, or the visitor's own key (kept in memory only) |
-| Jobs       | pg-boss (WP-2)                                          | In-memory scheduler while the worker is alive (WP-2)         |
+| Jobs       | pg-boss, `sla.scan` every minute (WP-2)                 | In-memory scheduler while the worker is alive (WP-2)         |
 
 > **Keep the two composition roots in step.** A new port means a change in both files.
 > That is intentional: it is the only place where the runtimes are allowed to differ.
@@ -255,9 +255,13 @@ weights title `A`, tags `B` and body `C`, indexed with GIN. Tags go through the 
 | `published_at`             | `timestamptz`, null   | Set while the article is published.           |
 | `search_vector`            | `tsvector`, generated | Read-only. Maintained by PostgreSQL.          |
 
+SLA tables (WP-2):
+
+- `sla_policies`: primary key `(organization_id, priority)`. Holds `first_response_minutes`, `resolution_minutes` and `updated_at`.
+- `sla_notifications`: primary key `(ticket_id, target, level)`. Records each `sla.at_risk` or `sla.breached` the scan has emitted, so restarts and overlapping runs cannot repeat one.
+
 The [roadmap](ROADMAP.md) adds these tables:
 
-- `sla_policies`
 - `ai_suggestions`
 - `ai_usage`
 - `audit_events`

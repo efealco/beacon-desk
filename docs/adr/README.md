@@ -11,3 +11,4 @@ Add one when a choice is hard to reverse or surprising to a newcomer. Number the
 | [0004](0004-derived-sla-state.md)               | SLA state is derived, not stored                             |
 | [0005](0005-postgres-full-text-search.md)       | Knowledge-base retrieval with PostgreSQL full-text search    |
 | [0006](0006-ai-suggestions-require-approval.md) | AI output is a suggestion a human approves                   |
+| [0007](0007-sla-scan-and-notifications.md)      | SLA scan with a notification ledger, and the job queue port  |
