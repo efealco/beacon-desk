@@ -17,3 +17,4 @@ Add one when a choice is hard to reverse or surprising to a newcomer. Number the
 | [0010](0010-audit-recording.md)                 | Audit events recorded by a bus subscriber after commit        |
 | [0011](0011-sign-in-rate-limiting.md)           | Sign-in limits in the API layer, keyed by IP and email        |
 | [0012](0012-api-reference-without-scalar.md)    | The API reference is a small self-made view, not Scalar       |
+| [0013](0013-analytics-aggregates.md)            | Analytics figures are SQL aggregates with explicit SLA rules  |

@@ -91,8 +91,8 @@ Only the composition roots know about concrete implementations.
 | `apps/web`                 | React 19, TanStack Router + Query, Tailwind v4                                            | `src/main.tsx`           |
 
 The web app's feature folders each own one area: `features/tickets` (inbox, ticket detail, new request),
-`features/knowledge` (knowledge base and help center), `features/members` (admin) and `features/auth`
-(sign-in and sign-up). The inbox keeps its state in the URL (`inbox-search.ts`), so a view can be bookmarked.
+`features/knowledge` (knowledge base and help center), `features/members` (admin), `features/analytics`
+(owner and admin dashboard) and `features/auth` (sign-in and sign-up). The inbox keeps its state in the URL (`inbox-search.ts`), so a view can be bookmarked.
 
 Internal packages are consumed **as TypeScript source**. Every `exports` field points at
 `src/*.ts`, so there is no build step between packages. Vite, Vitest and esbuild compile them
@@ -250,6 +250,22 @@ AI features are adapters behind ports declared by the application layer (`applic
 - **Provider.** `AiProvider` is asked for the active adapter on every call, so the runtime can switch between demo and Claude. The model name lives in one constant (`packages/ai/src/models.ts`).
 - **Demo adapter.** A deterministic adapter makes the demo work without a key. Its output is labelled `provider: demo`.
 - **Triggers.** `startAutoTriage` runs triage after each `ticket.created`, in the background. A failure is logged and never reaches the request that created the ticket.
+
+### Analytics
+
+The `analytics` module (`packages/application/src/analytics/`) answers one question for owners and admins:
+how the support queue performed over a window. It has one use case, `getOverview`, which does the following:
+
+1. Authorizes with `analytics:read` and validates the window (`resolveAnalyticsRange`, UTC days, at most 180).
+2. Resolves each priority's SLA policy with `loadPolicyTable` (stored rows over the domain defaults).
+3. Asks the `AnalyticsReader` port, bound to the same unit of work, for the aggregates.
+4. Turns them into rates with the pure domain helpers `compliance` and `acceptanceRate`.
+
+All aggregation happens in SQL (`analytics-repository.ts`): `generate_series` for day buckets,
+`percentile_cont(0.5)` for medians, and `FILTER` counts for outcomes. The SLA rules mirror the domain
+`slaStatus`, and PGlite contract tests check the two against each other on generated history. See
+[ADR 0013](adr/0013-analytics-aggregates.md). The `/analytics` page reads the endpoint and refreshes on `ticket.*`
+and `ai.*` events.
 
 ## Data model
 

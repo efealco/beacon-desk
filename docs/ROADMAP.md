@@ -130,7 +130,7 @@ role-based navigation.
 
 Not yet done: the screenshot pass, markdown bodies, and paging beyond the first 100 tickets in the inbox.
 
-### WP-9 · Analytics ⏳
+### WP-9 · Analytics ✅
 
 Owner and admin dashboard:
 
@@ -142,7 +142,20 @@ Owner and admin dashboard:
 
 All of it is computed with SQL aggregates behind one `analytics` module.
 
-## Wave 3: hardening and storytelling 🔨
+Shipped: the `analytics` module (`GetAnalyticsOverview`, behind the `AnalyticsReader` port, with a Drizzle
+implementation in `packages/db/src/repositories/analytics-repository.ts` and an in-memory one for tests). The
+window is a validated UTC range (`from`, `to`, default the last 30 days, at most 180). `GET /api/analytics/overview`
+returns daily volume (zero-filled with `generate_series`), the current backlog by status, medians with
+`percentile_cont`, SLA met and breached counts with compliance rates, and AI decisions, acceptance rate, tokens and
+estimated cost. Owners and admins only (`analytics:read`). The `/analytics` page has KPI tiles, an accessible SVG
+volume chart and backlog bars, a 7/30/90-day range selector kept in the URL, skeletons and empty states, live
+refresh on `ticket.*` and `ai.*` events, and a nav entry for owners and admins. The demo seed adds about 40
+historical tickets and a few AI suggestions and usage rows (`packages/db/src/seed/demo-history.ts`). See
+[ADR 0013](adr/0013-analytics-aggregates.md).
+
+Not yet done: per-agent breakdowns, exporting the figures, and comparing against the previous period.
+
+## Wave 3: hardening and storytelling ✅
 
 - **Audit log.** `audit_events` for every state change, viewable by admins.
 - **Sign-in rate limiting** on the server runtime.
